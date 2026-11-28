@@ -54,7 +54,7 @@ registerCamera((p, t) => {
 
 sceneSections.push((ed) => {
   const p = ed.project;
-  const sec = h('section.sec', h('h3', icon('camera', 18), ' الكاميرا'));
+  const sec = h('section.sec', { dataset: { sec: 'camera' } }, h('h3', icon('camera', 18), ' الكاميرا'));
   const enabled = !!p.camera;
   if (!enabled) {
     sec.append(h('p.muted', 'تكبير وتحريك ودوران على المشهد كله. أعطِ كل طبقة «عمقًا» فتتحرك القريبة أسرع من البعيدة.'),
@@ -104,7 +104,7 @@ propSections.push((ed, layer) => {
   const d = layer.depth ?? 1;
   const out = h('output', d.toFixed(2));
   const r = h('input.slider', { type: 'range', min: 0, max: 3, step: 0.05, value: d, 'aria-label': 'العمق', 'data-testid': 'depth', oninput: () => { layer.depth = +r.value; out.textContent = (+r.value).toFixed(2); ed.live(); }, onchange: () => ed.commit() });
-  return h('section.sec', h('h3', icon('layers', 18), ' العمق (Parallax)'), h('div.row', r, out),
+  return h('section.sec', { dataset: { sec: 'depth' } }, h('h3', icon('layers', 18), ' العمق (Parallax)'), h('div.row', r, out),
     h('p.muted', '1 = عادي، أكبر = أقرب يتحرك أسرع، أصغر = خلفية بعيدة، 0 = ثابت على الشاشة (كالعنوان).'));
 });
 
@@ -167,7 +167,7 @@ libraryCreators.push({ icon: 'sparkle', label: 'جزيئات وإضاءة', test
 propSections.push((ed, layer) => {
   const a = getAsset(ed.project, layer.assetId);
   if (!a || !['light', 'particles'].includes(a.type)) return null;
-  const sec = h('section.sec', h('h3', icon('sparkle', 18), a.type === 'light' ? ' الإضاءة' : ' الجزيئات'));
+  const sec = h('section.sec', { dataset: { sec: 'fxasset' } }, h('h3', icon('sparkle', 18), a.type === 'light' ? ' الإضاءة' : ' الجزيئات'));
   const c = h('input.color', { type: 'color', value: a.color || '#ffffff', oninput: () => { a.color = c.value; ed.live(); }, onchange: () => ed.commit() });
   sec.append(h('label.field.row', h('span', 'اللون'), c));
   if (a.type === 'particles') {

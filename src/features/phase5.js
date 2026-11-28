@@ -160,9 +160,9 @@ function drawCineOverlay(ctx, stage) {
     ctx.lineTo(ex - hl * Math.cos(ang + 0.45), ey - hl * Math.sin(ang + 0.45));
     ctx.closePath(); ctx.fill();
   };
-  for (const ar of c.arrows) arrow(ar.x0, ar.y0, ar.x1, ar.y1, '#4cc9f0');
+  for (const ar of c.arrows) arrow(ar.x0, ar.y0, ar.x1, ar.y1, '#E3B8EE');
   const d = stage.cineDrag;
-  if (d?.mode === 'arrow') arrow(d.x0, d.y0, d.x, d.y, '#ffb000');
+  if (d?.mode === 'arrow') arrow(d.x0, d.y0, d.x, d.y, '#C98BD9');
   for (const [x, y] of c.anchors) {
     const [sx, sy] = apply(m, x, y);
     ctx.fillStyle = '#ff3b4e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * stage.dpr;
@@ -175,7 +175,7 @@ propSections.push((ed, layer) => {
   const a = getAsset(ed.project, layer.assetId);
   if (!isImage(a)) return null;
   const c = layer.cine;
-  const sec = h('section.sec', h('h3', icon('arrow', 18), ' صورة حية (تحريك جزء من الصورة)'));
+  const sec = h('section.sec', { dataset: { sec: 'cine' } }, h('h3', icon('arrow', 18), ' صورة حية (تحريك جزء من الصورة)'));
   if (!cineSupported()) sec.append(h('p.muted', 'هذا المتصفح لا يدعم WebGL2، فلن تتحرك الصورة.'));
   const modes = [['arrow', 'أسهم التدفق', 'arrow'], ['anchor', 'نقاط تثبيت', 'pin'], ['mask', 'قناع التجميد', 'brush'], ['unmask', 'مسح القناع', 'eraser'], ['erase', 'حذف سهم/نقطة', 'trash']];
   sec.append(h('p.muted', 'ارسم أسهمًا على الماء أو الغيم أو الدخان، وثبّت ما لا يجب أن يتحرك. الحلقة سلسة تلقائيًا.'));
@@ -262,7 +262,7 @@ stageTools.puppet = {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const p of currentPins(l, ed.time)) {
       const [sx, sy] = apply(m, p.x + p.dx, p.y + p.dy);
-      ctx.fillStyle = p.id === ed.selectedPin ? '#ffb000' : '#ffd23f';
+      ctx.fillStyle = p.id === ed.selectedPin ? '#C98BD9' : '#ffd23f';
       ctx.strokeStyle = '#1b1822'; ctx.lineWidth = 3 * stage.dpr;
       ctx.beginPath(); ctx.arc(sx, sy, 11 * stage.dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
@@ -274,7 +274,7 @@ propSections.push((ed, layer) => {
   const a = getAsset(ed.project, layer.assetId);
   if (!isImage(a)) return null;
   const pp = layer.puppet;
-  const sec = h('section.sec', h('h3', icon('pin', 18), ' دبابيس الدمية والتشويه'));
+  const sec = h('section.sec', { dataset: { sec: 'puppet' } }, h('h3', icon('pin', 18), ' دبابيس الدمية والتشويه'));
   sec.append(h('p.muted', 'ضع دبابيس على الغصن أو القماش، ثم انقل المؤشر الزمني واسحب أحدها فينثني بنعومة. كل سحبة تصنع مفتاحًا.'));
   sec.append(h('div.btn-grid',
     btn('pin', 'أداة الدبابيس', () => { ed.tool = 'puppet'; ed.emit('tool'); }, { testid: 'puppet-tool' }),

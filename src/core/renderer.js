@@ -50,7 +50,9 @@ export function renderFrame(ctx, project, t, opts = {}) {
     if (!isLayerActive(layer, t, project.duration)) continue;
     if (layer.hidden || layer.isCamera) continue;
     const asset = getAsset(project, layer.assetId);
-    const s = evalLayer(layer, t);
+    let s = evalLayer(layer, t);
+    // صفحة العزل: الطبقات الأخرى تظهر شبه شفافة
+    if (opts.isolate && opts.isolate.id !== layer.id) s = { ...s, opacity: s.opacity * opts.isolate.alpha };
     if (s.opacity <= 0.001) continue;
     let m = worldMatrix(project, layer, t, cache);
     let base = view;

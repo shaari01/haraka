@@ -76,7 +76,7 @@ export class Stage {
     const off = this._scene ||= document.createElement('canvas');
     if (off.width !== W || off.height !== H) { off.width = W; off.height = H; }
     const octx = off.getContext('2d');
-    renderFrame(octx, p, ed.time, { cache: ed.cache, viewMatrix: view, outW: W, outH: H, preview: true, transparent: !p.background });
+    renderFrame(octx, p, ed.time, { cache: ed.cache, viewMatrix: view, outW: W, outH: H, preview: true, transparent: !p.background, isolate: ed.isolate });
     ctx.save();
     ctx.setTransform(...view);
     ctx.beginPath(); ctx.rect(0, 0, p.width, p.height);
@@ -103,7 +103,7 @@ export class Stage {
     const pts = layerCorners(this.ed.project, l, this.ed.time).map(([x, y]) => apply(this.view, x, y));
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.strokeStyle = '#ffb000';
+    ctx.strokeStyle = '#C98BD9';
     ctx.lineWidth = 2 * this.dpr;
     ctx.beginPath();
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -113,7 +113,7 @@ export class Stage {
     for (const hd of hs) {
       ctx.beginPath();
       ctx.arc(hd.x, hd.y, hd.r, 0, Math.PI * 2);
-      ctx.fillStyle = hd.kind === 'rotate' ? '#4cc9f0' : '#ffb000';
+      ctx.fillStyle = hd.kind === 'rotate' ? '#E3B8EE' : '#C98BD9';
       ctx.fill();
       ctx.lineWidth = 2 * this.dpr;
       ctx.strokeStyle = '#1b1822';

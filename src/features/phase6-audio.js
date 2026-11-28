@@ -60,7 +60,7 @@ timelineExtras.push((tl) => {
     let peaks = peaksCache.get(key);
     if (!peaks) { peaks = computePeaks(buf, W * 2); peaksCache.set(key, peaks); }
     const g = cv.getContext('2d');
-    g.fillStyle = '#4cc9f0';
+    g.fillStyle = '#E3B8EE';
     for (let i = 0; i < peaks.length; i++) { const v = peaks[i] * H * 0.95; g.fillRect(i, H - v, 1, v * 2); }
   };
   if (buffers.has(a.id)) draw(buffers.get(a.id)); else decodeAsset(a).then(draw).catch(() => {});
@@ -130,7 +130,7 @@ function stopAudio() { try { source?.stop(); } catch {} source = null; }
 
 sceneSections.push((ed) => {
   const p = ed.project;
-  const sec = h('section.sec', h('h3', icon('audio', 18), ' الصوت والإيقاع'));
+  const sec = h('section.sec', { dataset: { sec: 'audio' } }, h('h3', icon('audio', 18), ' الصوت والإيقاع'));
   if (!p.audio) {
     sec.append(h('p.muted', 'استورد موسيقى أو مؤثرًا من المكتبة (MP3 أو WAV أو M4A) فيظهر شكله الموجي على الخط الزمني.'));
   } else {

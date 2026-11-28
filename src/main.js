@@ -3,7 +3,9 @@ import '@fontsource/tajawal/arabic-400.css';
 import '@fontsource/tajawal/arabic-500.css';
 import '@fontsource/tajawal/arabic-700.css';
 import './styles.css';
-import { renderHome } from './ui/home.js';
+import { renderHome, newProjectDialog } from './ui/home.js';
+import './ui/uimode.js';
+import { nav } from './ui/nav.js';
 import { Editor } from './ui/editor.js';
 import { requestPersist, loadProject } from './storage/db.js';
 import { migrate, worldMatrix, evalLayer } from './core/project.js';
@@ -13,6 +15,7 @@ import { installTouchSliders, installSliderSteppers } from './ui/touchslider.js'
 installTouchSliders();
 installSliderSteppers();
 import './features/index.js';
+import './ui/mobile.js';
 
 const root = document.getElementById('app');
 let editor = null;
@@ -20,12 +23,17 @@ let editor = null;
 function openProject(p) {
   requestPersist();
   root.innerHTML = '';
-  editor = new Editor(migrate(p), { onExit: () => { editor = null; history.replaceState(null, '', location.pathname); renderHome(root, { open: openProject }); } });
+  editor = new Editor(migrate(p), { onExit: goHome });
   root.append(editor.el);
   history.replaceState(null, '', '#p=' + p.id);
   window.__editor = editor; // للاختبارات الآلية
   window.__nabd = { worldMatrix, evalLayer, renderFrame };
 }
+
+function goHome() { editor = null; history.replaceState(null, '', location.pathname); renderHome(root, { open: openProject }); }
+nav.open = openProject;
+nav.home = goHome;
+nav.newProject = () => newProjectDialog(openProject);
 
 async function start() {
   const m = location.hash.match(/p=([\w-]+)/);
@@ -50,7 +58,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   import('virtual:pwa-register').then(({ registerSW }) => {
     registerSW({
       immediate: true,
-      onOfflineReady() { toast('نَبض جاهز للعمل بلا إنترنت'); },
+      onOfflineReady() { toast('حركة جاهز للعمل بلا إنترنت'); },
       onNeedRefresh() { toast('يوجد تحديث، سيُطبق عند إعادة الفتح'); }
     });
   }).catch(() => {});

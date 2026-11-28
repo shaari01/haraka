@@ -440,7 +440,7 @@ propSections.splice(1, 0, (ed, layer) => {
   const asset = getAsset(ed.project, layer.assetId);
   if (!asset || !['text', 'svg', 'image'].includes(asset.type)) return null;
   const fx = layer.fx ||= {};
-  const sec = h('section.sec.fx-sec', h('h3', icon('text', 18), ' تحريك الخط'));
+  const sec = h('section.sec.fx-sec', { dataset: { sec: 'textfx' } }, h('h3', icon('text', 18), ' تحريك الخط'));
   const commit = () => { ed.commit(); ed.emit('select'); };
   // معاينة قبل الاعتماد: التعديل على نسخة الطبقة الحالية في المشروع
   const tryFx = (label, mut, group) => ed.tryChange(label, () => { const L = ed.layerById(layer.id); mut(L.fx ||= {}); }, { group: group || label });

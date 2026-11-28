@@ -75,7 +75,7 @@ function curveEditor(ed, keys) {
     const [x0, y0] = toPx(0, 0), [x1, y1] = toPx(1, 1);
     g.strokeRect(x0, y1, x1 - x0, y0 - y1);
     const custom = fn();
-    g.lineWidth = 5; g.strokeStyle = '#ffb000'; g.beginPath();
+    g.lineWidth = 5; g.strokeStyle = '#C98BD9'; g.beginPath();
     if (custom) {
       for (let i = 0; i <= 60; i++) { const x = i / 60; const [px, py] = toPx(x, custom(x)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
     } else {
@@ -85,10 +85,10 @@ function curveEditor(ed, keys) {
     }
     g.stroke();
     if (!custom) {
-      g.lineWidth = 2; g.strokeStyle = '#4cc9f0';
+      g.lineWidth = 2; g.strokeStyle = '#E3B8EE';
       const [a, b] = toPx(bz[0], bz[1]), [cc, d] = toPx(bz[2], bz[3]);
       g.beginPath(); g.moveTo(x0, y0); g.lineTo(a, b); g.moveTo(x1, y1); g.lineTo(cc, d); g.stroke();
-      for (const [px, py] of [[a, b], [cc, d]]) { g.beginPath(); g.arc(px, py, 18, 0, Math.PI * 2); g.fillStyle = '#4cc9f0'; g.fill(); }
+      for (const [px, py] of [[a, b], [cc, d]]) { g.beginPath(); g.arc(px, py, 18, 0, Math.PI * 2); g.fillStyle = '#E3B8EE'; g.fill(); }
       label.textContent = `cubic-bezier(${bz.map((v) => v.toFixed(2)).join(', ')})`;
     } else label.textContent = `${easeLabel(keys[0].ease)} — اسحب أي مقبض لتحويله إلى منحنى مخصص`;
   }
@@ -121,7 +121,7 @@ function curveEditor(ed, keys) {
 
 // ——— الحركات الجاهزة والمستمرة والحلقة ———
 propSections.unshift((ed, layer) => {
-  const sec = h('section.sec', h('h3', icon('wand', 18), ' حركات جاهزة بضغطة'));
+  const sec = h('section.sec', { dataset: { sec: 'presets' } }, h('h3', icon('wand', 18), ' حركات جاهزة بضغطة'));
   const grid = h('div.chips');
   for (const [id, p] of Object.entries(KEY_PRESETS)) {
     if (isHidden('preset', id)) continue;

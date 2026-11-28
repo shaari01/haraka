@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makePng, newProject, importFile, ed } from './helpers.js';
+import { makePng, newProject, importFile, ed, useTool } from './helpers.js';
 
 async function toScreen(page, lx, ly) {
   const box = await page.getByTestId('stage').boundingBox();
@@ -31,7 +31,7 @@ test('المرحلة 5: صورة حية بحلقة سلسة، ودبابيس ا�
   await ed(page, (e) => { e.project.layers[0].props.scale = 1.35; e.project.layers[0].props.x = 540; e.project.layers[0].props.y = 540; e.commit(); e.setTime(0); });
 
   // الصورة الحية: سهم على «الماء» في الأسفل، ونقطة تثبيت أعلى
-  await page.getByTestId('tool-cine').click();
+  await useTool(page, 'cine');
   const [ax, ay] = await toScreen(page, 100, 600), [bx, by] = await toScreen(page, 600, 600);
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 6 }); await page.mouse.up();
   await ed(page, (e) => { e.cineMode = 'anchor'; });
@@ -50,10 +50,10 @@ test('المرحلة 5: صورة حية بحلقة سلسة، ودبابيس ا�
   await page.screenshot({ path: info.outputPath('cine.png') });
 
   // دبابيس الدمية على عنصر آخر
-  await page.getByTestId('tool-cine').click();
+  await useTool(page, 'cine');
   await importFile(page, { name: 'غصن.png', mimeType: 'image/png', buffer: await makePng(page, { shape: 'rect', w: 400, h: 80, color: '#6a994e' }) });
   await ed(page, (e) => { const l = e.layer; l.props.scale = 1; l.props.x = 540; l.props.y = 300; e.setTime(0); e.commit(); });
-  await page.getByTestId('tool-puppet').click();
+  await useTool(page, 'puppet');
   const [p1x, p1y] = await toScreen(page, 20, 40), [p2x, p2y] = await toScreen(page, 380, 40);
   await page.mouse.click(p1x, p1y);
   await page.mouse.click(p2x, p2y);

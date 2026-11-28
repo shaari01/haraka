@@ -36,13 +36,13 @@ export class PropsPanel {
 
     // قسم المفتاح المختار
     if (ed.selectedKey && ed.selectedKey.layerId === l.id) {
-      const sec = h('section.sec.key-sec', h('h3', icon('keyFill', 18), ' المفتاح المختار'));
+      const sec = h('section.sec.key-sec', { dataset: { sec: 'key' } }, h('h3', icon('keyFill', 18), ' المفتاح المختار'));
       for (const fn of keySections) { const el = fn(ed, l, ed.selectedKey); if (el) sec.append(el); }
       sec.append(btn('trash', 'حذف المفتاح', () => this.deleteSelectedKey(), { cls: 'danger', testid: 'delete-key' }));
       this.body.append(sec);
     }
 
-    const sec = h('section.sec', h('h3', 'الحركة والشكل'));
+    const sec = h('section.sec', { dataset: { sec: 'transform' } }, h('h3', 'الحركة والشكل'));
     const more = h('details.more', h('summary', 'الميل والضبابية والسطوع واللون'));
     for (const k of visibleProps) (PROPS[k].group === 'look' ? more : sec).append(this.propRow(l, k));
     if (more.children.length > 1) {
@@ -54,7 +54,7 @@ export class PropsPanel {
 
     // إجراءات النسخة
     const n = instancesOf(ed.project, l.assetId).length;
-    const actions = h('section.sec', h('h3', 'النسخة'),
+    const actions = h('section.sec', { dataset: { sec: 'instance' } }, h('h3', 'النسخة'),
       h('p.muted', n > 1 ? `هذه نسخة مرتبطة من «${asset?.name}» (${n} نسخ). تعديل العنصر في المكتبة يغيرها كلها.` : `نسخة من «${asset?.name || '؟'}».`),
       h('div.btn-grid',
         btn('copy', 'تكرار', () => this.duplicate(l), { testid: 'duplicate' }),
@@ -69,7 +69,7 @@ export class PropsPanel {
 
   renderScene() {
     const ed = this.ed, p = ed.project;
-    const sec = h('section.sec', h('h3', 'المشهد'));
+    const sec = h('section.sec', { dataset: { sec: 'scene' } }, h('h3', 'المشهد'));
     const num = (label, key, min, max, step = 1) => {
       const inp = h('input.num', { type: 'number', min, max, step, value: p[key], 'aria-label': label, onchange: () => { const v = parseFloat(inp.value); if (!isNaN(v)) { p[key] = Math.max(min, Math.min(max, v)); ed.commit(); } } });
       return h('label.field', h('span', label), inp);

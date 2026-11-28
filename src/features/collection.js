@@ -190,7 +190,7 @@ propSections.push((ed, layer) => {
   const mine = userMotions();
   const can = hasMotion(layer);
   if (!mine.length && !can) return null;
-  const sec = h('section.sec', h('h3', icon('heart', 18), ' حركاتي'));
+  const sec = h('section.sec', { dataset: { sec: 'mymotion' } }, h('h3', icon('heart', 18), ' حركاتي'));
   if (mine.length) sec.append(h('div.chips', mine.map((it) => h('button.chip', { type: 'button', dataset: { mymotion: it.id }, onclick: () => {
     ed.tryChange(it.name, () => applyMotion(ed.layerById(layer.id), it.motion, ed.time, () => uid('')), { group: 'my-motion' });
   } }, icon('heart', 16), it.name))));

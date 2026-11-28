@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makePng, newProject, importFile, ed, openLibrary, closePanels } from './helpers.js';
+import { makePng, newProject, importFile, ed, openLibrary, closePanels, useTool } from './helpers.js';
 
 async function stagePoint(page, x, y) {
   const box = await page.getByTestId('stage').boundingBox();
@@ -15,7 +15,7 @@ test('المرحلة 3: مسار مرسوم، وتسجيل حي، وربط، و�
   await ed(page, (e) => { const l = e.project.layers[0]; l.props.scale = 0.5; e.commit(); e.setTime(0); });
 
   // رسم مسار
-  await page.getByTestId('tool-path').click();
+  await useTool(page, 'path');
   const pts = [[150, 800], [400, 300], [700, 700], [950, 200]];
   const [sx, sy] = await stagePoint(page, ...pts[0]);
   await page.mouse.move(sx, sy); await page.mouse.down();
@@ -29,7 +29,7 @@ test('المرحلة 3: مسار مرسوم، وتسجيل حي، وربط، و�
   expect(Math.abs(ends[0][0] - 150)).toBeLessThan(25);
   expect(Math.abs(ends[1][0] - 950)).toBeLessThan(25);
   await page.screenshot({ path: info.outputPath('path.png') });
-  await page.getByTestId('tool-path').click(); // رجوع لأداة التحديد
+  await useTool(page, 'path'); // رجوع لأداة التحديد
 
   // نسخة ثانية تُربط بالأولى
   await openLibrary(page);
@@ -62,7 +62,7 @@ test('المرحلة 3: مسار مرسوم، وتسجيل حي، وربط، و�
   await page.getByTestId('add-instance').first().click();
   await closePanels(page);
   await ed(page, (e) => { e.setTime(0); });
-  await page.getByTestId('tool-perform').click();
+  await useTool(page, 'perform');
   const lp = await ed(page, (e) => { const l = e.layer; return [l.props.x, l.props.y]; });
   const [ax, ay] = await stagePoint(page, lp[0], lp[1]);
   await page.mouse.move(ax, ay); await page.mouse.down();

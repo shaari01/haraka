@@ -67,7 +67,7 @@ stageTools.path = {
     if (stage.drawing) {
       ctx.save();
       ctx.setTransform(...stage.view);
-      ctx.strokeStyle = '#4cc9f0'; ctx.lineWidth = 4 / stage.view[0]; ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.strokeStyle = '#E3B8EE'; ctx.lineWidth = 4 / stage.view[0]; ctx.lineJoin = ctx.lineCap = 'round';
       ctx.beginPath();
       stage.drawing.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
@@ -91,7 +91,7 @@ overlays.push((ctx, stage) => {
   ctx.stroke();
   ctx.setLineDash([]);
   const [ex, ey] = apply(m, ...l.path.pts[l.path.pts.length - 1]);
-  ctx.fillStyle = '#4cc9f0';
+  ctx.fillStyle = '#E3B8EE';
   ctx.beginPath(); ctx.arc(ex, ey, 6 * stage.dpr, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 });
@@ -169,7 +169,7 @@ function finishRecording(stage) {
 
 // ——— لوحة الخصائص: المسار والربط ———
 propSections.push((ed, layer) => {
-  const sec = h('section.sec', h('h3', icon('path', 18), ' مسار الحركة'));
+  const sec = h('section.sec', { dataset: { sec: 'path' } }, h('h3', icon('path', 18), ' مسار الحركة'));
   const p = layer.path;
   if (!p || p.enabled === false) {
     sec.append(h('p.muted', 'اختر أداة «رسم مسار حركة» من شريط الأدوات وارسم بإصبعك الطريق الذي يسير عليه العنصر.'),
@@ -236,7 +236,7 @@ propSections.push((ed, layer) => {
   } },
   h('option', { value: '' }, '— بلا ربط —'),
   p.layers.filter((l) => l.id !== layer.id && !blocked.has(l.id)).map((l) => h('option', { value: l.id, selected: layer.parentId === l.id }, l.name)));
-  return h('section.sec', h('h3', icon('link', 18), ' الربط (Parenting)'),
+  return h('section.sec', { dataset: { sec: 'parent' } }, h('h3', icon('link', 18), ' الربط (Parenting)'),
     h('p.muted', 'اربط الذراع بالجسم فتتبعه في الموضع والدوران والحجم، وتبقى حركتها الخاصة.'),
     h('label.field', h('span', 'يتبع'), sel),
     btn('group', 'حوّله مع أبنائه إلى عنصر مركّب', () => makeComposite(ed, layer), { testid: 'make-comp' }));

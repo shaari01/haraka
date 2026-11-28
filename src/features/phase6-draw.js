@@ -211,7 +211,7 @@ propSections.unshift((ed, layer) => {
   if (a?.type !== 'drawing') return null;
   const fps = ed.project.fps;
   const cur = frameIndexAt(a, ed.time - (layer.start || 0), fps);
-  const sec = h('section.sec.draw-sec', h('h3', icon('brush', 18), ' الرسم إطارًا بإطار'));
+  const sec = h('section.sec.draw-sec', { dataset: { sec: 'draw' } }, h('h3', icon('brush', 18), ' الرسم إطارًا بإطار'));
   const modes = [['brush', 'فرشاة', 'brush'], ['eraser', 'ممحاة', 'eraser'], ['fill', 'تعبئة', 'bucket']];
   sec.append(h('div.chips', modes.map(([id, l, ic]) => h('button.chip', { type: 'button', 'aria-pressed': brush.mode === id, dataset: { brush: id }, onclick: () => { brush.mode = id; ed.tool = 'draw'; ed.emit('tool'); ed.emit('select'); } }, icon(ic, 18), l))));
   const col = h('input.color', { type: 'color', value: brush.color, onchange: () => { brush.color = col.value; } });

@@ -33,11 +33,12 @@ export function createProject(opts = {}) {
     v: PROJECT_VERSION,
     id: uid('prj'),
     name: opts.name || 'مشروع جديد',
+    mode: opts.mode || 'keys', // presets | frames | keys
     width: opts.width || preset.w,
     height: opts.height || preset.h,
     fps: opts.fps || 30,
     duration: opts.duration || 5,
-    background: opts.background ?? '#ffffff',
+    background: opts.background === undefined ? '#ffffff' : opts.background,
     assets: [],
     layers: [], // من الأسفل إلى الأعلى
     markers: [],

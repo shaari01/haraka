@@ -69,3 +69,12 @@ export async function accept(page) {
   await page.getByTestId('try-ok').click();
   await page.getByTestId('trial-bar').waitFor({ state: 'hidden' });
 }
+
+const TOOL_TAB = { path: 'presets', draw: 'frames', perform: 'keys', cine: 'keys', puppet: 'keys' };
+/** يختار أداة المشهد: من شريط الأدوات على الحاسوب، ومن تبويبها على الجوال */
+export async function useTool(page, id) {
+  if ((page.viewportSize()?.width || 1000) < 600) {
+    await page.getByTestId('tab-' + TOOL_TAB[id]).click();
+    await page.getByTestId('mt-' + id).click();
+  } else await page.getByTestId('tool-' + id).click();
+}
