@@ -143,18 +143,18 @@ class MobileShell {
         { id: 'audio', icon: 'audio', label: 'الصوت والإيقاع', iso: { secs: ['audio'], layer: false } }
       ]
     }[tab] || [];
-    return [...tabTools.filter((t) => t.tab === tab), ...list].filter(Boolean);
+    return [...tabTools.filter((t) => t.tab === tab && (!t.when || t.when(this))), ...list].filter(Boolean);
   }
 
   renderTools() {
     clear(this.tools);
     clear(this.panel);
-    for (const p of tabPanels) if (p.tab === this.tab) { const el = p.el(this); if (el) this.panel.append(el); }
+    if (isMobile()) for (const p of tabPanels) if (p.tab === this.tab) { const el = p.el(this); if (el) this.panel.append(el); }
     for (const t of this.toolsFor(this.tab)) {
       const b = h('button.m-tool', { type: 'button', title: t.label, 'aria-label': t.label, 'data-testid': 'mt-' + t.id,
         onclick: () => (t.iso ? this.enterIso(t) : t.run(this)) });
       b.innerHTML = icon(t.icon, 20) + `<span>${t.label}</span>`;
-      if (t.active) { b.classList.add('active'); b.setAttribute('aria-pressed', 'true'); }
+      if (typeof t.isActive === 'function' ? t.isActive(this) : t.active) { b.classList.add('active'); b.setAttribute('aria-pressed', 'true'); }
       this.tools.append(b);
     }
     const help = toolbarTools.find((t) => t.id === this.ed.tool)?.help;

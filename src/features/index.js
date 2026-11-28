@@ -10,3 +10,4 @@ import './lawha-import.js';
 import './gif.js';
 import './collection.js';
 import './ppt.js';
+import './frames.js';

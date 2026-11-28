@@ -73,6 +73,8 @@ test('الجوال: تبويبات وطبقات وأدوات وصفحة العز
 
 test('المقاسات الثلاثة: الواجهة المناسبة بلا تمرير أفقي', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop', 'يكفي مرة');
+  // ملء الشاشة يمنع تغيير حجم النافذة في الاختبار
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); });
   for (const [w, hh, cls] of [[360, 800, 'ui-mobile'], [800, 1280, 'ui-tablet'], [1366, 768, 'ui-laptop']]) {
     await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()).catch(() => {});
     await page.setViewportSize({ width: w, height: hh });
