@@ -76,7 +76,7 @@ export class Stage {
     const off = this._scene ||= document.createElement('canvas');
     if (off.width !== W || off.height !== H) { off.width = W; off.height = H; }
     const octx = off.getContext('2d');
-    renderFrame(octx, p, ed.time, { cache: ed.cache, viewMatrix: view, outW: W, outH: H, preview: true, transparent: !p.background, isolate: ed.isolate });
+    renderFrame(octx, p, ed.time, { cache: ed.cache, viewMatrix: view, outW: W, outH: H, preview: true, transparent: !p.background, isolate: ed.isolate, playing: ed.playing });
     ctx.save();
     ctx.setTransform(...view);
     ctx.beginPath(); ctx.rect(0, 0, p.width, p.height);

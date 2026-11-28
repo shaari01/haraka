@@ -1,6 +1,8 @@
 // العارض: يرسم إطار المشهد عند زمن t. نفس العارض للمعاينة والتصدير، فما تراه هو ما يُصدَّر.
 import { getAsset, evalLayer, worldMatrix, isLayerActive } from './project.js';
 import { multiply, scale as mScale } from './math.js';
+import { schedule, animState, applyClip } from './pptanim.js';
+import { syncFrames } from './frames.js';
 
 const layerRenderers = new Map(); // نوع العنصر -> دالة رسم خاصة (تضيفها المراحل اللاحقة)
 const layerDecorators = []; // دوال تعدل طريقة رسم الطبقة (كشف الكتابة، التشويه...)
@@ -43,8 +45,10 @@ export function renderFrame(ctx, project, t, opts = {}) {
     ctx.fillStyle = project.background;
     ctx.fillRect(0, 0, project.width, project.height);
   }
+  if (project.frameList) syncFrames(project);
   const camera = sceneHooks.camera ? sceneHooks.camera(project, t) : null;
   const cache = new Map();
+  let sched = null;
   const pxScale = Math.hypot(view[0], view[1]);
   for (const layer of project.layers) {
     if (!isLayerActive(layer, t, project.duration)) continue;
@@ -53,8 +57,22 @@ export function renderFrame(ctx, project, t, opts = {}) {
     let s = evalLayer(layer, t);
     // صفحة العزل: الطبقات الأخرى تظهر شبه شفافة
     if (opts.isolate && opts.isolate.id !== layer.id) s = { ...s, opacity: s.opacity * opts.isolate.alpha };
-    if (s.opacity <= 0.001) continue;
     let m = worldMatrix(project, layer, t, cache);
+    // حركات الوضع 1 (PowerPoint): تُطبَّق وقت الرسم فقط
+    if (project.anims?.length) {
+      sched ||= schedule(project);
+      const an = animState(project, layer, t, m, asset?.width || 100, asset?.height || 100, sched);
+      if (an) {
+        m = an.m;
+        let a = an.alpha;
+        // في المحرر (دون تشغيل) يظهر العنصر المخفي بحركته طيفًا خفيفًا لتجده وتحرّكه
+        const ghost = opts.preview && !opts.playing && (an.hiddenByAnim || a < 0.18 || (an.clip && an.clip.p <= 0.001));
+        if (ghost) a = Math.max(a, 0.18);
+        s = { ...s, opacity: s.opacity * a, brightness: s.brightness * an.bright, clip: ghost && an.clip?.p <= 0.001 ? null : an.clip, fx: an.fx.length ? an.fx : null };
+        if (an.tintAmt > s.tintAmount) { s.tint = an.tint; s.tintAmount = an.tintAmt; }
+      }
+    }
+    if (s.opacity <= 0.001) continue;
     let base = view;
     if (camera) base = multiply(view, camera.matrixFor(layer));
     m = multiply(base, m);
@@ -74,10 +92,15 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
   const k = Math.hypot(m[0], m[1]) || 1;
   if (s.blur > 0) filters.push(`blur(${(s.blur * k).toFixed(2)}px)`);
   if (s.brightness !== 1) filters.push(`brightness(${s.brightness})`);
+  if (s.fx) filters.push(...s.fx);
   const tinted = s.tintAmount > 0.001;
 
   const paint = (c, mm) => {
     c.setTransform(...mm);
+    if (s.clip) { c.save(); applyClip(c, s.clip, w, h); try { paint0(c, mm); } finally { c.restore(); } return; }
+    paint0(c, mm);
+  };
+  const paint0 = (c, mm) => {
     let drawn = false;
     for (const dec of layerDecorators) {
       if (dec(c, { project, layer, asset, src, s, m: mm, t, opts, w, h })) { drawn = true; break; }

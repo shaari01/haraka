@@ -474,3 +474,26 @@ html.ui-mobile .editor.isolating .iso-sheet { display: flex; flex-direction: col
 .iso-sheet .panel .panel-head { display: none; }
 .iso-sheet .props-body { padding-top: 0; }
 .iso-sheet .sec:first-of-type { border-top: 0; }
+
+/* الوضع 1: الحركات الجاهزة */
+.ppt-kinds button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.kdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--kc, var(--accent)); flex: none; }
+.ppt-kinds button[aria-pressed="true"] { border-color: var(--kc); color: var(--text); background: color-mix(in srgb, var(--kc) 18%, transparent); }
+.ppt-effects { margin-top: 8px; }
+.ppt-pane { display: flex; flex-direction: column; gap: 4px; }
+.ppt-row { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 8px; background: var(--panel2); border-inline-start: 3px solid var(--kc); }
+.ppt-row.sel { outline: 1px solid var(--accent); }
+.ppt-row.other { opacity: .6; }
+.ppt-row.dragging { z-index: 2; position: relative; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.ppt-row.target { outline: 1px dashed var(--accent2); }
+.ppt-row .btn { width: 28px; min-width: 28px; min-height: 28px; border: 0; background: none; }
+.ppt-handle { cursor: grab; color: var(--muted); display: grid; place-items: center; touch-action: none; width: 20px; height: 28px; }
+.ppt-num { font-size: 11px; color: var(--muted); min-width: 14px; text-align: center; }
+.ppt-name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; padding: 4px 2px; cursor: pointer; text-align: start; }
+.ppt-name strong { font-size: 13px; }
+.ppt-name small { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ppt-set { padding: 6px 8px 8px; margin: -2px 0 4px; border-radius: 0 0 8px 8px; background: #232323; }
+.ppt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ppt-actions { margin-top: 8px; }
+.tl-anim { position: absolute; bottom: 3px; height: 4px; border-radius: 2px; opacity: .85; pointer-events: none; }
+:root[data-theme="light"] .ppt-set { background: #F4F4F4; }

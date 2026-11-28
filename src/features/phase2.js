@@ -193,6 +193,6 @@ exportOptionsExtras.push((state) => {
   return h('label.field', { dataset: { formats: 'webp' } }, h('span', 'الجودة'), h('div.row', r, out));
 });
 exportOptionsExtras.push((state) => {
-  const cb = h('input', { type: 'checkbox', onchange: () => { state.transparent = cb.checked; } });
+  const cb = h('input', { type: 'checkbox', checked: !!state.transparent, 'data-testid': 'export-transparent', onchange: () => { state.transparent = cb.checked; } });
   return h('label.field.row', { dataset: { formats: 'gif,webp,webm,png' } }, cb, h('span', 'خلفية شفافة (يتجاهل لون الخلفية)'));
 });

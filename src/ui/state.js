@@ -4,6 +4,7 @@ import { AssetCache } from '../core/assets.js';
 import { saveProject } from '../storage/db.js';
 import { getLayer, getAsset, evalLayer, PROPS } from '../core/project.js';
 import { setKey, findKeyIndex, snapToFrame } from '../core/keyframes.js';
+import { syncFrames, hasFrames, FRAME_KEYS, frameIndexAt, setFrameState } from '../core/frames.js';
 
 export class EditorState {
   constructor(project) {
@@ -21,10 +22,16 @@ export class EditorState {
     this.saving = Promise.resolve();
     this.cache.onChange(() => this.emit('render'));
     this.tool = 'select';
+    syncFrames(project);
   }
+
+  /** الإطار الحالي في الوضع 2 (أو null) */
+  get frame() { const p = this.project; if (!hasFrames(p)) return null; return p.frameList[frameIndexAt(p, this.time)] || null; }
+  get frameIndex() { return hasFrames(this.project) ? frameIndexAt(this.project, this.time) : -1; }
 
   on(ev, fn) { (this.listeners[ev] ||= new Set()).add(fn); return () => this.listeners[ev].delete(fn); }
   emit(ev, data) {
+    if (ev === 'change') syncFrames(this.project);
     for (const fn of this.listeners[ev] || []) fn(data);
     if (ev !== 'render' && ev !== 'any') for (const fn of this.listeners.any || []) fn(ev);
   }
@@ -34,6 +41,7 @@ export class EditorState {
 
   /** يسجل تغييرًا في التاريخ ويحفظ تلقائيًا */
   commit() {
+    syncFrames(this.project);
     if (this.trial) { this.trial = null; this.emit('trial'); } // أي تعديل آخر يعتمد المعاينة الجارية
     this.project.updated = Date.now();
     if (this.history.push(this.project)) {
@@ -156,6 +164,11 @@ export class EditorState {
       if (def.max != null) value = Math.min(def.max, value);
     }
     const track = layer.tracks[prop];
+    // الوضع 2: التعديل يخص الإطار الحالي فقط (الطبقة نفسها لا تُنسخ)
+    if (hasFrames(this.project) && FRAME_KEYS.includes(prop) && !(track && track.length) && !forceKey && !this.autoKey) {
+      const f = this.frame;
+      if (f) { setFrameState(layer, f.id, prop, value); return; }
+    }
     const lt = this.localTime(layer);
     if (forceKey || this.autoKey || (track && track.length)) {
       // أول مفتاح عند التسجيل التلقائي: احفظ القيمة القديمة في البداية حتى تظهر حركة

@@ -93,7 +93,7 @@ export class Editor {
   renderToolbar() {
     const ed = this.ed;
     this.toolbar.innerHTML = '';
-    const tools = [{ id: 'select', icon: 'hand', label: 'تحديد وتحريك' }, ...toolbarTools];
+    const tools = [{ id: 'select', icon: 'hand', label: 'تحديد وتحريك' }, ...toolbarTools.filter((t) => !t.hidden || ed.tool === t.id)];
     if (tools.length < 2) { this.toolbar.hidden = true; return; }
     this.toolbar.hidden = false;
     for (const t of tools) {

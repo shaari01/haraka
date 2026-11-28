@@ -19,12 +19,12 @@ function isLowEndPhone() {
   return small && mem <= 4;
 }
 
-export function openExportDialog(ed) {
+export function openExportDialog(ed, opts = {}) {
   const p = ed.project;
-  const state = { format: 'mp4', res: isLowEndPhone() ? 720 : 1080, fps: p.fps, motionBlur: 0, transparent: false };
+  const state = { format: opts.format || 'mp4', res: isLowEndPhone() ? 720 : 1080, fps: p.fps, motionBlur: 0, transparent: !!opts.transparent };
   let controller = null;
   const fmtSel = h('select', { 'aria-label': 'الصيغة', 'data-testid': 'export-format', onchange: () => { state.format = fmtSel.value; updateNote(); } },
-    exportFormats.map((f) => h('option', { value: f.id }, f.label)));
+    exportFormats.map((f) => h('option', { value: f.id, selected: f.id === state.format }, f.label)));
   const resSel = h('select', { 'aria-label': 'الدقة', onchange: () => { state.res = +resSel.value; updateNote(); } },
     [[2160, '4K (بطيء)'], [1080, '1080 (اللابتوب والتابلت)'], [720, '720 (الجوال، أسرع)'], [480, '480 (صغير جدًا)']].map(([v, l]) => h('option', { value: v, selected: v === state.res }, l)));
   const fpsSel = h('select', { 'aria-label': 'الإطارات في الثانية', onchange: () => { state.fps = +fpsSel.value; updateNote(); } },

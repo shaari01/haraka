@@ -39,6 +39,7 @@ export function createProject(opts = {}) {
     fps: opts.fps || 30,
     duration: opts.duration || 5,
     background: opts.background === undefined ? '#ffffff' : opts.background,
+    ...(opts.mode === 'frames' ? { frameList: [{ id: 'frm_' + Math.random().toString(36).slice(2, 9), dur: 0.1 }], frameLoop: 'forever' } : {}),
     assets: [],
     layers: [], // من الأسفل إلى الأعلى
     markers: [],

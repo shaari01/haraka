@@ -23,6 +23,8 @@ export const TABS = [
 ];
 /** أدوات إضافية تسجلها المراحل اللاحقة لكل تبويب: {tab, id, icon, label, run(shell) | iso:{secs,layer}} */
 export const tabTools = [];
+/** لوحات تظهر فوق الأدوات في تبويب معين (مثل شريط الإطارات): {tab, el(shell) => Element} */
+export const tabPanels = [];
 
 // أداة اليد: تحريك المعاينة فقط
 stageTools.hand = {
@@ -43,7 +45,8 @@ class MobileShell {
     this.hint = h('div.m-hint', { hidden: true });
     this.layers = h('div.m-layers', { 'data-testid': 'm-layers', 'aria-label': 'الطبقات' });
     this.tabs = h('nav.m-tabs', { role: 'tablist', 'data-testid': 'm-tabs' });
-    this.shell = h('div.m-shell', this.hint, this.tools, this.layers, this.tabs);
+    this.panel = h('div.m-panel');
+    this.shell = h('div.m-shell', this.hint, this.panel, this.tools, this.layers, this.tabs);
     editor.el.append(this.shell);
     this.buildTabs();
     this.renderTools();
@@ -110,10 +113,7 @@ class MobileShell {
         ...libraryCreators.map((c) => ({ id: c.testid || c.label, icon: c.icon, label: c.label, run: () => c.create(ed) }))
       ],
       presets: [
-        { id: 'presets', icon: 'wand', label: 'حركات جاهزة', iso: { secs: ['presets'] } },
-        { id: 'mymotion', icon: 'heart', label: 'حركاتي', iso: { secs: ['mymotion'] } },
-        { id: 'pathsec', icon: 'path', label: 'مسار الحركة', iso: { secs: ['path'] } },
-        stageTool('path')
+        { id: 'mymotion', icon: 'heart', label: 'حركاتي', iso: { secs: ['mymotion'] } }
       ],
       frames: [
         stageTool('draw'),
@@ -125,6 +125,8 @@ class MobileShell {
         { id: 'autokey', icon: 'record', label: 'تسجيل تلقائي', active: !!ed.autoKey, run: () => { editor.toggleAutoKey(); this.renderTools(); } },
         stageTool('perform'),
         { id: 'timeline', icon: 'timeline', label: 'الخط الزمني', active: !editor.timeline.el.classList.contains('collapsed'), run: () => { editor.timeline.toggleCollapse(); this.renderTools(); } },
+        { id: 'presets', icon: 'wand', label: 'حركات بالمفاتيح', iso: { secs: ['presets'] } },
+        stageTool('path'), { id: 'pathsec', icon: 'path', label: 'إعدادات المسار', iso: { secs: ['path'] } },
         { id: 'parent', icon: 'link', label: 'ربط بأب', iso: { secs: ['parent'] } },
         { id: 'textfx', icon: 'font', label: 'تحريك النص', iso: { secs: ['textfx'] } },
         stageTool('cine'), { id: 'cinesec', icon: 'video', label: 'الصورة الحية', iso: { secs: ['cine'] } },
@@ -141,11 +143,13 @@ class MobileShell {
         { id: 'audio', icon: 'audio', label: 'الصوت والإيقاع', iso: { secs: ['audio'], layer: false } }
       ]
     }[tab] || [];
-    return [...list, ...tabTools.filter((t) => t.tab === tab)].filter(Boolean);
+    return [...tabTools.filter((t) => t.tab === tab), ...list].filter(Boolean);
   }
 
   renderTools() {
     clear(this.tools);
+    clear(this.panel);
+    for (const p of tabPanels) if (p.tab === this.tab) { const el = p.el(this); if (el) this.panel.append(el); }
     for (const t of this.toolsFor(this.tab)) {
       const b = h('button.m-tool', { type: 'button', title: t.label, 'aria-label': t.label, 'data-testid': 'mt-' + t.id,
         onclick: () => (t.iso ? this.enterIso(t) : t.run(this)) });
@@ -331,15 +335,15 @@ class MobileShell {
 
   enterIso(t) {
     const ed = this.ed, editor = this.editor;
-    const needLayer = t.iso.layer !== false;
+    const needLayer = t.iso.layer === undefined || t.iso.layer === true;
     if (needLayer && !ed.layer) { toast('اختر طبقة أولًا من شريط الطبقات'); return; }
     if (ed.trial) ed.acceptTry();
     editor.closePanels();
-    if (!needLayer) ed.select(null);
+    if (t.iso.layer === false) ed.select(null);
     this.iso = { ...t.iso, needLayer, label: t.label, snap: ed.history.current, tool0: ed.tool };
     this.isoTitle.textContent = t.label;
-    ed.isolate = needLayer ? { id: ed.layer.id, alpha: this.dim.value / 100 } : null;
-    this.dimRow.hidden = !needLayer;
+    ed.isolate = ed.layer ? { id: ed.layer.id, alpha: this.dim.value / 100 } : null;
+    this.dimRow.hidden = !ed.isolate;
     this.isoSheet.append(editor.props.el);
     editor.el.classList.add('isolating');
     editor.props.render();

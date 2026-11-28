@@ -70,7 +70,7 @@ export async function accept(page) {
   await page.getByTestId('trial-bar').waitFor({ state: 'hidden' });
 }
 
-const TOOL_TAB = { path: 'presets', draw: 'frames', perform: 'keys', cine: 'keys', puppet: 'keys' };
+const TOOL_TAB = { path: 'keys', draw: 'frames', perform: 'keys', cine: 'keys', puppet: 'keys' };
 /** يختار أداة المشهد: من شريط الأدوات على الحاسوب، ومن تبويبها على الجوال */
 export async function useTool(page, id) {
   if ((page.viewportSize()?.width || 1000) < 600) {
