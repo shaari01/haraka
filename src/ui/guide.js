@@ -2,35 +2,8 @@
 import { h, modal } from './dom.js';
 import { icon } from './icons.js';
 
-export const MODES = [
-  { id: 'presets', icon: 'star', title: 'حركات جاهزة', like: 'مثل PowerPoint', when: 'حركة سريعة بضغطة: ظهور، وتأكيد، واختفاء، ومسار' },
-  { id: 'frames', icon: 'film', title: 'إطارات وطبقات', like: 'مثل Photoshop', when: 'تحكّم في كل إطار، مع ضبط ألوان الصور ومؤثراتها' },
-  { id: 'keys', icon: 'diamond', title: 'خط زمني ومفاتيح', like: 'مثل Procreate Dreams', when: 'حركة حرة: حرّك العنصر بإصبعك فيُسجَّل، أو ضع مفاتيح، أو ارسم إطارًا بإطار' }
-];
-
-export const MODES_GUIDE = [
-  { mode: 'presets', steps: [
-    'ضع العنصر على اللوحة.',
-    'اضغط «إضافة حركة» واختر حركة دخول (مثل: طيران للداخل).',
-    'اضبط المدة والتأخير و«مع السابقة» أو «بعد السابقة».',
-    'أضف حركة تأكيد (نبض) ثم حركة خروج (تلاشٍ) إن أردت.',
-    'اضغط «تسجيل» فيُصدَّر فيديو، وبخلفية شفافة إن اخترتها.'
-  ] },
-  { mode: 'frames', steps: [
-    'ضع العناصر كطبقات.',
-    'في الإطار 1 اضبط مكان كل طبقة.',
-    'اضغط «إطار جديد»، وحرّك الطبقة إلى مكانها النهائي.',
-    'حدّد الإطارين، واضغط «إطارات وسيطة» واختر عددها (مثلًا 20)، فيحسب البرنامج الحركة بينهما.',
-    'لا تنسخ الطبقة أبدًا: الطبقة واحدة، وفي كل إطار يتغير موضعها أو ظهورها فقط.'
-  ] },
-  { mode: 'keys', intro: 'الفكرة: لا ترسم كل إطار، بل حدّد «أين يكون العنصر ومتى»، والبرنامج يحسب ما بينهما (وهذا يسمى Tweening).', steps: [
-    'المفتاح ◆: علامة على الخط الزمني تقول: «عند هذه الثانية يكون العنصر هنا وبهذا الحجم».',
-    'مفتاحان يكفيان لحركة: مفتاح عند الثانية 0 في اليمين، ومفتاح عند الثانية 2 في اليسار، فيتحرك العنصر وحده بينهما.',
-    'الأداء الحي: بدل وضع المفاتيح، اضغط «تسجيل» وحرّك العنصر بإصبعك أثناء التشغيل، فيسجل البرنامج حركتك كما أديتها. هذه أسهل طريقة للمبتدئ.',
-    'منحنى السرعة: يجعل الحركة طبيعية (تبدأ ببطء ثم تسرع، أو ترتد في النهاية).',
-    'كتاب الرسم: للرسم اليدوي إطارًا بإطار، وقشرة البصل تريك الإطار السابق شفافًا لترسم فوقه.'
-  ] }
-];
+import { MODES, MODES_GUIDE } from '../guide/data.js';
+export { MODES, MODES_GUIDE };
 
 export function modesGuideEl() {
   const box = h('div.guide');
@@ -47,4 +20,56 @@ export function modesGuideEl() {
 
 export function openModesGuide() {
   modal('دليل الأوضاع الثلاثة', modesGuideEl(), [], { wide: true }).el.dataset.testid = 'modes-guide';
+}
+
+// ——— دليل الأدوات الكامل داخل البرنامج ———
+import { TOOLS_GUIDE, INTERFACES, BASICS } from '../guide/data.js';
+import { ACTIONS } from './actions.js';
+import { keymap } from './keymap.js';
+
+const PARTS = [['tools', 'الأدوات'], ['modes', 'الأوضاع'], ['ui', 'الواجهات'], ['keys', 'الاختصارات'], ['basics', 'أساسيات']];
+
+export function toolsGuideEl(part = 'tools', q = '') {
+  const box = h('div.guide');
+  const match = (...t) => !q || t.join(' ').includes(q);
+  if (part === 'tools') {
+    for (const sec of TOOLS_GUIDE) {
+      const items = sec.items.filter(([n, d]) => match(n, d, sec.title));
+      if (!items.length) continue;
+      box.append(h('section.guide-sec', { 'data-testid': 'guide-sec' },
+        h('h3', { html: icon(sec.icon, 20) + ` <span>${sec.title}</span>` }),
+        h('dl.guide-dl', items.flatMap(([n, d]) => [h('dt', n), h('dd', d)]))));
+    }
+    if (!box.children.length) box.append(h('p.muted', 'لا نتائج. جرّب كلمة أخرى.'));
+  } else if (part === 'modes') box.append(modesGuideEl());
+  else if (part === 'ui') {
+    for (const u of INTERFACES) box.append(h('section.guide-sec', h('h3', `${u.title} — ${u.like}`), h('ul', u.points.map((p) => h('li', p)))));
+  } else if (part === 'keys') {
+    const km = keymap();
+    let group = null, dl = null;
+    for (const a of ACTIONS) {
+      if (!km[a.id]) continue;
+      if (a.group !== group) { group = a.group; dl = h('dl.guide-dl.guide-keys'); box.append(h('section.guide-sec', h('h3', group), dl)); }
+      dl.append(h('dt', h('kbd.keys-kbd', km[a.id])), h('dd', a.label));
+    }
+    box.append(h('p.muted', 'الأسهم: إطار للأمام والخلف زمنيًا. المفتاح Delete: حذف الطبقة أو المفتاح. تُعدَّل الاختصارات من «تحرير ← اختصارات لوحة المفاتيح».'));
+  } else box.append(h('ul.guide-basics', BASICS.map((b) => h('li', b))));
+  return box;
+}
+
+export function openToolsGuide(part = 'tools') {
+  let cur = part, q = '';
+  const search = h('input.text.guide-search', { type: 'search', placeholder: 'ابحث عن أداة…', 'aria-label': 'بحث في الدليل', 'data-testid': 'guide-search',
+    oninput: () => { q = search.value.trim(); if (q && cur !== 'tools') cur = 'tools'; draw(); } });
+  const seg = h('div.seg.guide-parts');
+  const body = h('div.guide-body');
+  const draw = () => {
+    seg.replaceChildren(...PARTS.map(([id, l]) => h('button', { type: 'button', 'aria-pressed': id === cur, 'data-testid': 'guide-' + id, onclick: () => { cur = id; draw(); } }, l)));
+    body.replaceChildren(toolsGuideEl(cur, q));
+  };
+  draw();
+  const files = h('div.guide-files',
+    h('a.btn', { href: './دليل-حركة.pdf', download: 'دليل-حركة.pdf', 'data-testid': 'guide-pdf', html: icon('download', 18) + '<span>الدليل PDF</span>' }),
+    h('a.btn', { href: './دليل-حركة.docx', download: 'دليل-حركة.docx', 'data-testid': 'guide-docx', html: icon('download', 18) + '<span>الدليل DOCX</span>' }));
+  modal('دليل حركة', h('div', search, seg, body, files), [], { wide: true }).el.dataset.testid = 'tools-guide';
 }

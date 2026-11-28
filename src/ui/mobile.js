@@ -12,6 +12,7 @@ import { getAsset } from '../core/project.js';
 import { isMobile, onUiChange } from './uimode.js';
 import { nav } from './nav.js';
 import { openImportMine } from './mine.js';
+import { openToolsGuide } from './guide.js';
 
 export const TABS = [
   { id: 'home', icon: 'home', label: 'الرئيسية' },
@@ -107,6 +108,7 @@ class MobileShell {
         { id: 'export', icon: 'export', label: 'تصدير', run: () => { editor.stop(); openExportDialog(ed); } },
         { id: 'send', icon: 'send', label: 'إرسال إلى برامجي', run: () => { editor.stop(); openExportDialog(ed); toast('صدّر ثم اضغط «أرسل إلى برنامج الفيديو»'); } },
         { id: 'importMine', icon: 'inbox', label: 'استيراد من برامجي', run: () => openImportMine(editor) },
+        { id: 'guide', icon: 'help', label: 'دليل الأدوات', run: () => openToolsGuide() },
         { id: 'quit', icon: 'power', label: 'خروج', run: async () => { await ed.saveNow(); editor.destroy(); editor.onExit(); } }
       ],
       elements: [

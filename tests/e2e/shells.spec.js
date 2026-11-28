@@ -165,3 +165,29 @@ test('اللابتوب: قائمة الزر الأيمن على العنصر و�
   await page.getByTestId('mine-add').click();
   await expect.poll(() => ed(page, (e) => e.project.assets.length)).toBe(assets0 + 1);
 });
+
+test('دليل الأدوات داخل البرنامج: بحث وأقسام وتنزيل PDF وDOCX', async ({ page }, info) => {
+  await page.goto('./');
+  await page.getByTestId('open-tools-guide').click();
+  await expect(page.getByTestId('tools-guide')).toBeVisible();
+  expect(await page.getByTestId('guide-sec').count()).toBeGreaterThanOrEqual(7);
+  await page.getByTestId('guide-search').fill('دبابيس');
+  await expect(page.getByTestId('guide-sec')).toHaveCount(1);
+  await page.getByTestId('guide-search').fill('');
+  for (const part of ['modes', 'ui', 'keys', 'basics']) await page.getByTestId('guide-' + part).click();
+  await page.getByTestId('guide-keys').click();
+  await expect(page.getByTestId('tools-guide')).toContainText('Ctrl+D');
+  for (const id of ['guide-pdf', 'guide-docx']) {
+    const href = await page.getByTestId(id).getAttribute('href');
+    const res = await page.request.get(new URL(href, page.url()).href);
+    expect(res.status(), href).toBe(200);
+    expect((await res.body()).length).toBeGreaterThan(5000);
+  }
+  if (info.project.name === 'laptop') {
+    await page.keyboard.press('Escape');
+    await page.locator('.modal-back').click({ position: { x: 3, y: 3 } });
+    await create(page, 'presets');
+    await page.keyboard.press('F1');
+    await expect(page.getByTestId('tools-guide')).toBeVisible();
+  }
+});

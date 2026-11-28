@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { listProjects, saveProject, deleteProject, loadProject } from '../storage/db.js';
 import { createProject, SIZE_PRESETS, migrate } from '../core/project.js';
 import { uid } from '../core/math.js';
-import { MODES, openModesGuide } from './guide.js';
+import { MODES, openModesGuide, openToolsGuide } from './guide.js';
 import { storedUi, setStoredUi, storedTheme, setStoredTheme } from './uimode.js';
 import { importProjectFile } from '../storage/package.js';
 import { pickFiles } from './dom.js';
@@ -21,6 +21,7 @@ export async function renderHome(root, { open }) {
       btn('folder', 'فتح ملف', () => openFile(open), { testid: 'open-file', title: 'افتح ملف مشروع .haraka من الجهاز' }),
       btn('settings', 'الإعدادات', () => settingsDialog(), { testid: 'settings' }),
       btn('book', 'دليل الأوضاع الثلاثة', () => openModesGuide(), { testid: 'open-modes-guide' }),
+      btn('help', 'دليل الأدوات', () => openToolsGuide(), { testid: 'open-tools-guide' }),
       ...homeExtras.map((x) => btn(x.icon, x.label, () => x.onClick(open), { cls: x.cls || '', testid: x.testid }))
     )
   );

@@ -15,57 +15,10 @@ import { actions as frameActions, enableFrames, goFrame } from '../features/fram
 import { hasFrames } from '../core/frames.js';
 import { openImportMine } from './mine.js';
 
-const STORE = 'haraka-keys';
+import { ACTIONS } from './actions.js';
+export { ACTIONS };
 
-/** كل أوامر البرنامج: تظهر في القوائم وصفحة الاختصارات */
-export const ACTIONS = [
-  { id: 'new', label: 'مشروع جديد', icon: 'plus', group: 'ملف' },
-  { id: 'open', label: 'فتح ملف مشروع', icon: 'folder', group: 'ملف', key: 'Ctrl+O' },
-  { id: 'save', label: 'حفظ', icon: 'save', group: 'ملف', key: 'Ctrl+S' },
-  { id: 'saveas', label: 'حفظ باسم (ملف)', icon: 'download', group: 'ملف', key: 'Ctrl+Shift+S' },
-  { id: 'import', label: 'استيراد ملفات', icon: 'import', group: 'ملف', key: 'Ctrl+I' },
-  { id: 'importMine', label: 'استيراد من برامجي', icon: 'inbox', group: 'ملف' },
-  { id: 'export', label: 'تصدير', icon: 'export', group: 'ملف', key: 'Ctrl+E' },
-  { id: 'send', label: 'إرسال إلى برامجي', icon: 'send', group: 'ملف' },
-  { id: 'home', label: 'رجوع إلى المشاريع', icon: 'home', group: 'ملف' },
-  { id: 'undo', label: 'تراجع', icon: 'undo', group: 'تحرير', key: 'Ctrl+Z' },
-  { id: 'redo', label: 'إعادة', icon: 'redo', group: 'تحرير', key: 'Ctrl+Shift+Z' },
-  { id: 'duplicate', label: 'تكرار الطبقة', icon: 'copy', group: 'تحرير', key: 'Ctrl+D' },
-  { id: 'delete', label: 'حذف الطبقة أو المفتاح', icon: 'trash', group: 'تحرير' },
-  { id: 'copyKeys', label: 'نسخ المفاتيح', icon: 'copy', group: 'تحرير', key: 'Ctrl+C' },
-  { id: 'pasteKeys', label: 'لصق المفاتيح', icon: 'import', group: 'تحرير', key: 'Ctrl+V' },
-  { id: 'reverseKeys', label: 'عكس المفاتيح', icon: 'loop', group: 'تحرير' },
-  { id: 'shortcuts', label: 'اختصارات لوحة المفاتيح', icon: 'keyboard', group: 'تحرير', key: 'Ctrl+/' },
-  { id: 'settings', label: 'الإعدادات', icon: 'settings', group: 'تحرير' },
-  { id: 'library', label: 'المكتبة', icon: 'library', group: 'طبقة', key: 'L' },
-  { id: 'addText', label: 'نص جديد', icon: 'text', group: 'طبقة', key: 'T' },
-  { id: 'forward', label: 'للأمام', icon: 'chevronUp', group: 'طبقة', key: 'Ctrl+]' },
-  { id: 'back', label: 'للخلف', icon: 'chevronDown', group: 'طبقة', key: 'Ctrl+[' },
-  { id: 'hide', label: 'إخفاء أو إظهار', icon: 'eye', group: 'طبقة' },
-  { id: 'lock', label: 'قفل أو فتح', icon: 'lock', group: 'طبقة' },
-  { id: 'select', label: 'أداة التحديد', icon: 'select', group: 'أدوات', key: 'V' },
-  { id: 'hand', label: 'أداة تحريك المعاينة', icon: 'hand', group: 'أدوات', key: 'H' },
-  { id: 'play', label: 'تشغيل أو إيقاف', icon: 'play', group: 'حركة', key: 'Space' },
-  { id: 'prevFrame', label: 'الإطار السابق', icon: 'prev', group: 'حركة', key: ',' },
-  { id: 'nextFrame', label: 'الإطار التالي', icon: 'next', group: 'حركة', key: '.' },
-  { id: 'addAnim', label: 'إضافة حركة جاهزة', icon: 'star', group: 'حركة', key: 'A' },
-  { id: 'animPane', label: 'جزء الحركات', icon: 'layers', group: 'حركة' },
-  { id: 'addKey', label: 'إضافة مفتاح', icon: 'key', group: 'حركة', key: 'K' },
-  { id: 'autoKey', label: 'التسجيل التلقائي للمفاتيح', icon: 'record', group: 'حركة' },
-  { id: 'beat', label: 'علامة إيقاع', icon: 'drum', group: 'حركة', key: 'B' },
-  { id: 'newFrame', label: 'إطار جديد', icon: 'film', group: 'حركة', key: 'N' },
-  { id: 'tween', label: 'إطارات وسيطة', icon: 'film', group: 'حركة' },
-  { id: 'onion', label: 'قشرة البصل', icon: 'onion', group: 'حركة', key: 'O' },
-  { id: 'zoomIn', label: 'تكبير', icon: 'zoomIn', group: 'عرض', key: 'Ctrl+=' },
-  { id: 'zoomOut', label: 'تصغير', icon: 'zoomOut', group: 'عرض', key: 'Ctrl+-' },
-  { id: 'fit', label: 'ملاءمة الشاشة', icon: 'fit', group: 'عرض', key: 'Ctrl+0' },
-  { id: 'zoom100', label: 'الحجم الفعلي 100%', icon: 'fit', group: 'عرض', key: 'Ctrl+1' },
-  { id: 'timeline', label: 'إظهار الخط الزمني أو طيه', icon: 'timeline', group: 'عرض' },
-  { id: 'theme', label: 'السمة الفاتحة أو الداكنة', icon: 'sun', group: 'عرض' },
-  { id: 'guide', label: 'دليل الأدوات', icon: 'help', group: 'مساعدة', key: 'F1' },
-  { id: 'modesGuide', label: 'دليل الأوضاع الثلاثة', icon: 'help', group: 'مساعدة' },
-  { id: 'paste', label: 'لصق المفاتيح هنا', icon: 'import', group: 'تحرير' }
-];
+const STORE = 'haraka-keys';
 
 let custom = null;
 function loadCustom() {

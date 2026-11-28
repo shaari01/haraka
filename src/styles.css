@@ -647,3 +647,13 @@ html.ui-laptop .timeline:not(.collapsed) { height: 210px; }
 html.ui-laptop .panel-close { display: none !important; }
 :root[data-theme="light"] .vs-track, :root[data-theme="light"] .t-side-open { background: rgba(255,255,255,.9); }
 .t-side-tabs button, .l-dock-tabs button { min-height: 30px; font-size: 13px; border-width: 1px; border-radius: 8px; }
+.guide-search { width: 100%; margin-bottom: 8px; }
+.guide-parts { margin-bottom: 6px; flex-wrap: wrap; }
+.guide-parts button { min-height: 34px; font-size: 13px; border-width: 1px; }
+.guide-dl { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: 14px; line-height: 1.65; }
+.guide-dl dt { font-weight: 700; color: var(--text); }
+.guide-dl dd { margin: 0; color: var(--muted); }
+.guide-keys dt { text-align: start; }
+@media (max-width: 599px) { .guide-dl { grid-template-columns: 1fr; gap: 0; } .guide-dl dd { margin-bottom: 6px; } }
+.guide-files { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.guide-files .btn { text-decoration: none; min-height: 36px; font-size: 13px; }
