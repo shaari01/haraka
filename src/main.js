@@ -16,6 +16,8 @@ installTouchSliders();
 installSliderSteppers();
 import './features/index.js';
 import './ui/mobile.js';
+import './ui/shells.js';
+import './ui/keymap.js';
 
 const root = document.getElementById('app');
 let editor = null;

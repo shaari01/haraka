@@ -18,7 +18,7 @@ export function fullState(l, frameId) {
   return { ...base, ...(stateOf(l, frameId) || {}) };
 }
 
-function goFrame(ed, i) {
+export function goFrame(ed, i) {
   const p = ed.project;
   const { starts } = frameTimes(p);
   i = Math.max(0, Math.min(p.frameList.length - 1, i));

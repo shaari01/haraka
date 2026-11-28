@@ -11,6 +11,7 @@ import { renderFrame } from '../core/renderer.js';
 import { getAsset } from '../core/project.js';
 import { isMobile, onUiChange } from './uimode.js';
 import { nav } from './nav.js';
+import { openImportMine } from './mine.js';
 
 export const TABS = [
   { id: 'home', icon: 'home', label: 'الرئيسية' },
@@ -104,7 +105,8 @@ class MobileShell {
         { id: 'saveas', icon: 'download', label: 'حفظ باسم', run: () => this.saveAs() },
         { id: 'import', icon: 'import', label: 'استيراد', run: () => lib.importFiles() },
         { id: 'export', icon: 'export', label: 'تصدير', run: () => { editor.stop(); openExportDialog(ed); } },
-        { id: 'send', icon: 'send', label: 'إرسال إلى مشهد', run: () => { editor.stop(); openExportDialog(ed); toast('صدّر ثم اضغط «أرسل إلى برنامج الفيديو»'); } },
+        { id: 'send', icon: 'send', label: 'إرسال إلى برامجي', run: () => { editor.stop(); openExportDialog(ed); toast('صدّر ثم اضغط «أرسل إلى برنامج الفيديو»'); } },
+        { id: 'importMine', icon: 'inbox', label: 'استيراد من برامجي', run: () => openImportMine(editor) },
         { id: 'quit', icon: 'power', label: 'خروج', run: async () => { await ed.saveNow(); editor.destroy(); editor.onExit(); } }
       ],
       elements: [
@@ -325,14 +327,21 @@ class MobileShell {
 
   filterProps() {
     const body = this.editor.props.body;
+    const f = this.iso || (!isMobile() && this.panelFilter) || null;
+    body.querySelector('.pf-bar')?.remove();
     for (const el of body.children) {
-      el.hidden = !!this.iso && !(this.iso.secs.includes(el.dataset.sec));
-      if (this.iso?.open && !el.hidden) for (const d of el.querySelectorAll('details.more')) d.open = true;
+      el.hidden = !!f && !(f.secs.includes(el.dataset.sec));
+      if (f?.open && !el.hidden) for (const d of el.querySelectorAll('details.more')) d.open = true;
     }
-    if (this.iso) {
+    if (f) {
       const any = [...body.children].some((el) => !el.hidden);
       let empty = body.querySelector('.iso-empty');
-      if (!any && !empty) body.append(h('p.muted.iso-empty', this.iso.needLayer ? 'هذه الأداة لا تناسب هذه الطبقة.' : 'لا إعدادات هنا.'));
+      if (!any && !empty) body.append(h('p.muted.iso-empty', (this.iso?.needLayer ?? true) && this.iso ? 'هذه الأداة لا تناسب هذه الطبقة.' : 'لا إعدادات هنا لهذا الاختيار.'));
+    }
+    // على التابلت واللابتوب: شريط يبين الأداة المعروضة وزر «كل الخصائص»
+    if (!this.iso && f) {
+      body.prepend(h('div.pf-bar', { 'data-testid': 'pf-bar' }, h('strong', f.label || ''), h('span.grow'),
+        btn('close', 'كل الخصائص', () => { this.panelFilter = null; this.editor.props.render(); this.editor.shells?.renderTabletTools(); }, { testid: 'pf-clear' })));
     }
   }
 
