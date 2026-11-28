@@ -11,3 +11,5 @@ import './gif.js';
 import './collection.js';
 import './ppt.js';
 import './frames.js';
+import './adjust.js';
+import './keytools.js';

@@ -8,8 +8,6 @@ import { KEY_PRESETS, MOD_TYPES, applyKeyPreset, registerMotion } from '../core/
 import { isHidden } from './collection.js';
 import { PROP_KEYS } from '../core/project.js';
 import { findKeyIndex } from '../core/keyframes.js';
-import { exportGif } from '../export/gif.js';
-import { exportWebp } from '../export/webp.js';
 import { uid } from '../core/math.js';
 import { laneDecorators } from '../ui/timeline.js';
 
@@ -177,8 +175,8 @@ laneDecorators.push((lane, layer, tl) => {
 
 // ——— التصدير ———
 exportFormats.push(
-  { id: 'gif', label: 'GIF (توافق قديم)', ext: 'gif', mime: 'image/gif', run: (p, o) => exportGif(p, { ...o, colors: o.state.gifColors || 256 }) },
-  { id: 'webp', label: 'WebP متحرك (أصغر من GIF وأجود)', ext: 'webp', mime: 'image/webp', run: (p, o) => exportWebp(p, { ...o, quality: o.state.webpQuality ?? 0.85 }) }
+  { id: 'gif', label: 'GIF (توافق قديم)', ext: 'gif', mime: 'image/gif', run: async (p, o) => (await import('../export/gif.js')).exportGif(p, { ...o, colors: o.state.gifColors || 256 }) },
+  { id: 'webp', label: 'WebP متحرك (أصغر من GIF وأجود)', ext: 'webp', mime: 'image/webp', run: async (p, o) => (await import('../export/webp.js')).exportWebp(p, { ...o, quality: o.state.webpQuality ?? 0.85 }) }
 );
 exportOptionsExtras.push((state) => {
   state.gifColors = 256;

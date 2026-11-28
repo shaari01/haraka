@@ -97,10 +97,19 @@ overlays.push((ctx, stage) => {
 });
 
 // ——— التسجيل الحي (أسلوب Procreate Dreams) ———
-toolbarTools.push({ id: 'perform', icon: 'record', label: 'تسجيل حي', help: 'اضغط مطولًا وحرّك العنصر بإصبعك: تُسجَّل الحركة كما أديتها أثناء التشغيل' });
+toolbarTools.push({ id: 'perform', icon: 'record', label: 'تسجيل حي', help: 'المس العنصر وحرّكه: تُسجَّل حركتك أثناء التشغيل. ارفع إصبعك للإيقاف المؤقت، والمس للمتابعة، واضغط الأداة مجددًا للإنهاء' });
 stageTools.perform = {
   down(e, pt, stage) {
     const ed = stage.ed;
+    // متابعة بعد إيقاف مؤقت: من موضع العنصر الحالي دون قفزة
+    const r0 = stage.rec;
+    if (r0 && r0.paused) {
+      const [px, py] = apply(r0.inv, pt.x, pt.y);
+      r0.off = [r0.layer.props.x - px, r0.layer.props.y - py];
+      r0.last = pt; r0.paused = false; r0.lastT = ed.time;
+      ed.editor.play();
+      return;
+    }
     const l = ed.layer || stage.hitTest(pt.x, pt.y);
     if (!l) { toast('اختر العنصر الذي تريد تسجيل حركته', 'error'); return; }
     ed.select(l.id);
@@ -114,14 +123,21 @@ stageTools.perform = {
     ed.editor.play();
   },
   move(e, pt, stage) { if (stage.rec) stage.rec.last = pt; },
-  up(e, pt, stage) { finishRecording(stage); },
+  // رفع الإصبع: إيقاف مؤقت (المس مجددًا للمتابعة، أو أوقف الأداة للإنهاء)
+  up(e, pt, stage) {
+    const r = stage.rec;
+    if (!r || r.done) return;
+    r.paused = true;
+    stage.ed.editor.stop();
+    stage.invalidate();
+  },
   overlay(ctx, stage) {
     stage.drawSelection(ctx, true);
     if (stage.rec) {
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#ff3b4e';
       ctx.beginPath(); ctx.arc(24 * stage.dpr, 24 * stage.dpr, 10 * stage.dpr, 0, Math.PI * 2); ctx.fill();
-      ctx.font = `${16 * stage.dpr}px Tajawal, sans-serif`; ctx.fillText('تسجيل', 40 * stage.dpr, 30 * stage.dpr);
+      ctx.font = `${16 * stage.dpr}px Tajawal, sans-serif`; ctx.fillText(stage.rec.paused ? 'متوقف مؤقتًا: المس للمتابعة' : 'تسجيل', 40 * stage.dpr, 30 * stage.dpr);
       ctx.restore();
     }
   }
@@ -129,7 +145,7 @@ stageTools.perform = {
 playbackHooks.tick.push((ed) => {
   const stage = ed.editor?.stage;
   const r = stage?.rec;
-  if (!r || r.done) return;
+  if (!r || r.done || r.paused) return;
   if (ed.time < r.lastT) { finishRecording(stage); return; } // وصلنا لنهاية المشهد
   r.lastT = ed.time;
   const [px, py] = apply(r.inv, r.last.x, r.last.y);
@@ -281,6 +297,8 @@ async function makeComposite(ed, layer) {
 // تعديل العنصر المركّب: ندخل إليه فتصبح طبقاته هي طبقات المشهد مؤقتًا
 editorPlugins.push((editor) => {
   const ed = editor.ed;
+  // إنهاء الأداء الحي عند إيقاف الأداة
+  ed.on('tool', () => { if (editor.stage.rec && ed.tool !== 'perform') finishRecording(editor.stage); });
   ed.assetMenuExtras ||= [];
   ed.assetMenuExtras.push((a) => a.type === 'comp' && !ed.project.editingComp ? [{ icon: 'group', label: 'تعديل محتواه (يتغير في كل النسخ)', onClick: () => enterComp(ed, a) }] : []);
   const banner = h('div.comp-banner', { hidden: true });

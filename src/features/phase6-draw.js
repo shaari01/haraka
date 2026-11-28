@@ -81,7 +81,7 @@ libraryCreators.push({ icon: 'brush', label: 'رسم إطارًا بإطار', t
 } });
 
 // ——— أدوات الرسم ———
-const brush = { mode: 'brush', color: '#1d1a25', size: 8, onion: true };
+const brush = { mode: 'pen', color: '#1d1a25', size: 8, onion: true }; // الأدوات: قلم، فرشاة ناعمة، ممحاة
 toolbarTools.push({ id: 'draw', icon: 'brush', label: 'الرسم إطارًا بإطار', help: 'ارسم على الإطار الحالي. الإطار السابق يظهر بالأحمر والتالي بالأخضر (قشرة البصل)' });
 
 function currentFrame(ed) {
@@ -154,7 +154,21 @@ function dab(c, x0, y0, x1, y1, pr = 1) {
   const g = c.getContext('2d');
   g.save();
   g.lineCap = g.lineJoin = 'round';
-  g.lineWidth = brush.size * pr;
+  if (brush.mode === 'soft') {
+    // فرشاة ناعمة: بقع دائرية بحواف متلاشية على طول الخط
+    const r = Math.max(1, brush.size * pr);
+    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / (r / 4)));
+    const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(brush.color.slice(i, i + 2), 16));
+    for (let i = n === 1 && d === 0 ? 0 : 1; i <= n; i++) {
+      const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},0.22)`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    return;
+  }
+  g.lineWidth = brush.mode === 'eraser' ? brush.size * 1.5 * pr : Math.max(0.5, brush.size * pr);
   if (brush.mode === 'eraser') { g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; }
   else g.strokeStyle = brush.color;
   g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + 0.01, y1); g.stroke();
@@ -212,7 +226,7 @@ propSections.unshift((ed, layer) => {
   const fps = ed.project.fps;
   const cur = frameIndexAt(a, ed.time - (layer.start || 0), fps);
   const sec = h('section.sec.draw-sec', { dataset: { sec: 'draw' } }, h('h3', icon('brush', 18), ' الرسم إطارًا بإطار'));
-  const modes = [['brush', 'فرشاة', 'brush'], ['eraser', 'ممحاة', 'eraser'], ['fill', 'تعبئة', 'bucket']];
+  const modes = [['pen', 'قلم', 'pen'], ['soft', 'فرشاة ناعمة', 'brush'], ['eraser', 'ممحاة', 'eraser']];
   sec.append(h('div.chips', modes.map(([id, l, ic]) => h('button.chip', { type: 'button', 'aria-pressed': brush.mode === id, dataset: { brush: id }, onclick: () => { brush.mode = id; ed.tool = 'draw'; ed.emit('tool'); ed.emit('select'); } }, icon(ic, 18), l))));
   const col = h('input.color', { type: 'color', value: brush.color, onchange: () => { brush.color = col.value; } });
   const size = h('input.slider', { type: 'range', min: 1, max: 80, value: brush.size, 'aria-label': 'حجم الفرشاة', oninput: () => { brush.size = +size.value; } });

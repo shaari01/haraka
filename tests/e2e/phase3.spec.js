@@ -68,6 +68,16 @@ test('المرحلة 3: مسار مرسوم، وتسجيل حي، وربط، و�
   await page.mouse.move(ax, ay); await page.mouse.down();
   for (let i = 1; i <= 30; i++) { await page.mouse.move(ax - i * 4, ay + Math.sin(i / 4) * 30); await page.waitForTimeout(25); }
   await page.mouse.up();
+  // رفع الإصبع يوقف مؤقتًا، واللمس مجددًا يتابع من موضع العنصر
+  expect(await ed(page, (e) => [e.playing, !!e.editor.stage.rec?.paused])).toEqual([false, true]);
+  const tPause = await ed(page, (e) => e.time);
+  const lp2 = await ed(page, (e) => [e.layer.props.x, e.layer.props.y]);
+  const [bx, by] = await stagePoint(page, lp2[0], lp2[1]);
+  await page.mouse.move(bx, by); await page.mouse.down();
+  for (let i = 1; i <= 15; i++) { await page.mouse.move(bx, by - i * 5); await page.waitForTimeout(25); }
+  await page.mouse.up();
+  expect(await ed(page, (e) => e.time)).toBeGreaterThan(tPause);
+  await useTool(page, 'perform'); // إيقاف الأداة ينهي التسجيل
   const rec = await ed(page, (e) => { const l = e.layer; return { x: l.tracks.x?.length || 0, playing: e.playing }; });
   expect(rec.playing).toBe(false);
   expect(rec.x).toBeGreaterThan(2);

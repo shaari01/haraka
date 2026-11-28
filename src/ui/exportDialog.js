@@ -1,17 +1,20 @@
 // نافذة التصدير
 import { h, btn, modal, toast } from './dom.js';
-import { exportMp4, canExportMp4 } from '../export/mp4.js';
 import { sizeForResolution, downloadBlob } from '../export/frames.js';
 import { sendToInbox } from '../export/share.js';
 
 export const exportFormats = [
   {
     id: 'mp4', label: 'MP4 (واتساب، إنستغرام، تيك توك، X)', ext: 'mp4', mime: 'video/mp4',
-    run: (p, o) => exportMp4(p, o),
-    check: () => canExportMp4()
+    // المصدّرات الثقيلة تُحمَّل عند أول تصدير فقط
+    run: async (p, o) => (await import('../export/mp4.js')).exportMp4(p, o),
+    check: async () => (await import('../export/mp4.js')).canExportMp4()
   }
 ];
 export const exportOptionsExtras = []; // عناصر تحكم إضافية: fn(state) => Element
+
+/** أعلى دقة يتحملها الجهاز بحسب ذاكرته */
+export function maxResForDevice() { const mem = navigator.deviceMemory || 8; return mem <= 2 ? 720 : mem <= 4 ? 1080 : 2160; }
 
 function isLowEndPhone() {
   const mem = navigator.deviceMemory || 4;
@@ -26,7 +29,7 @@ export function openExportDialog(ed, opts = {}) {
   const fmtSel = h('select', { 'aria-label': 'الصيغة', 'data-testid': 'export-format', onchange: () => { state.format = fmtSel.value; updateNote(); } },
     exportFormats.map((f) => h('option', { value: f.id, selected: f.id === state.format }, f.label)));
   const resSel = h('select', { 'aria-label': 'الدقة', onchange: () => { state.res = +resSel.value; updateNote(); } },
-    [[2160, '4K (بطيء)'], [1080, '1080 (اللابتوب والتابلت)'], [720, '720 (الجوال، أسرع)'], [480, '480 (صغير جدًا)']].map(([v, l]) => h('option', { value: v, selected: v === state.res }, l)));
+    [[2160, '4K (بطيء)'], [1080, '1080 (اللابتوب والتابلت)'], [720, '720 (الجوال، أسرع)'], [480, '480 (صغير جدًا)']].filter(([v]) => v <= maxResForDevice()).map(([v, l]) => h('option', { value: v, selected: v === state.res }, l)));
   const fpsSel = h('select', { 'aria-label': 'الإطارات في الثانية', onchange: () => { state.fps = +fpsSel.value; updateNote(); } },
     [24, 30, 60].map((f) => h('option', { value: f, selected: f === state.fps }, `${f} إطارًا/ث`)));
   const note = h('p.muted.export-note');

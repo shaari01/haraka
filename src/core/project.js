@@ -120,7 +120,7 @@ export const evalHooks = [];
 export function evalLayer(layer, t) {
   const lt = layerTime(layer, t);
   const out = {};
-  for (const k of PROP_KEYS) out[k] = valueAt(layer.tracks[k], lt, layer.props[k]);
+  for (const k of PROP_KEYS) out[k] = valueAt(layer.tracks[k], lt, layer.props[k] ?? PROPS[k].def);
   for (const fn of evalHooks) fn(layer, t, out, lt);
   return out;
 }

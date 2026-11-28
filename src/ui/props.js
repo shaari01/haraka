@@ -44,7 +44,7 @@ export class PropsPanel {
 
     const sec = h('section.sec', { dataset: { sec: 'transform' } }, h('h3', 'الحركة والشكل'));
     const more = h('details.more', h('summary', 'الميل والضبابية والسطوع واللون'));
-    for (const k of visibleProps) (PROPS[k].group === 'look' ? more : sec).append(this.propRow(l, k));
+    for (const k of visibleProps) { const g = PROPS[k].group; if (g === 'adjust' || g === 'fx') continue; (g === 'look' ? more : sec).append(this.propRow(l, k)); }
     if (more.children.length > 1) {
       if (visibleProps.some((k) => PROPS[k].group === 'look' && l.tracks[k]?.length)) more.open = true;
       sec.append(more);
@@ -212,7 +212,7 @@ function sliderRange(k, p) {
     case 'blur': return [0, 50];
     case 'brightness': return [0, 300];
     case 'tintAmount': return [0, 100];
-    default: return [0, 100];
+    default: { const d = PROPS[k]; if (d?.min != null && d?.max != null) return d.pct ? [d.min * 100, d.max * 100] : [d.min, d.max]; return [0, 100]; }
   }
 }
 export { createAsset };

@@ -133,8 +133,11 @@ class MobileShell {
         stageTool('puppet'), { id: 'puppetsec', icon: 'pin', label: 'الدمية', iso: { secs: ['puppet'] } }
       ],
       adjust: [
-        { id: 'look', icon: 'palette', label: 'ضبط الصورة', iso: { secs: ['transform'], open: true } },
-        { id: 'fx', icon: 'sparkle', label: 'المؤثرات', iso: { secs: ['fxasset'] } },
+        { id: 'adjust', icon: 'sliders', label: 'ضبط الصورة', iso: { secs: ['adjust'] } },
+        { id: 'effects', icon: 'sparkle', label: 'مؤثرات الطبقة', iso: { secs: ['effects'] } },
+        { id: 'blend', icon: 'layers', label: 'خيارات المزج', iso: { secs: ['blend'] } },
+        { id: 'look', icon: 'palette', label: 'الضبابية واللون', iso: { secs: ['transform'], open: true } },
+        { id: 'fx', icon: 'wand', label: 'الجزيئات والضوء', iso: { secs: ['fxasset'] } },
         { id: 'depth', icon: 'layers', label: 'العمق', iso: { secs: ['depth'] } }
       ],
       scene: [

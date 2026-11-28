@@ -3,6 +3,7 @@ import { getAsset, evalLayer, worldMatrix, isLayerActive } from './project.js';
 import { multiply, scale as mScale } from './math.js';
 import { schedule, animState, applyClip } from './pptanim.js';
 import { syncFrames } from './frames.js';
+import { hasAdjust, hasEffects, adjustFilterCss, applyLayerEffects } from './layerfx.js';
 
 const layerRenderers = new Map(); // نوع العنصر -> دالة رسم خاصة (تضيفها المراحل اللاحقة)
 const layerDecorators = []; // دوال تعدل طريقة رسم الطبقة (كشف الكتابة، التشويه...)
@@ -93,7 +94,9 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
   if (s.blur > 0) filters.push(`blur(${(s.blur * k).toFixed(2)}px)`);
   if (s.brightness !== 1) filters.push(`brightness(${s.brightness})`);
   if (s.fx) filters.push(...s.fx);
-  const tinted = s.tintAmount > 0.001;
+  if (hasAdjust(s)) filters.unshift(...adjustFilterCss(s));
+  const fxOn = hasEffects(s);
+  const tinted = s.tintAmount > 0.001 || fxOn;
 
   const paint = (c, mm) => {
     c.setTransform(...mm);
@@ -131,10 +134,16 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
     o.clearRect(0, 0, cw, ch);
     paint(o, m);
     o.setTransform(1, 0, 0, 1, 0, 0);
-    o.globalCompositeOperation = 'source-atop';
-    o.globalAlpha = s.tintAmount;
-    o.fillStyle = s.tint;
-    o.fillRect(0, 0, cw, ch);
+    if (s.tintAmount > 0.001) {
+      o.globalCompositeOperation = 'source-atop';
+      o.globalAlpha = s.tintAmount;
+      o.fillStyle = s.tint;
+      o.fillRect(0, 0, cw, ch);
+      o.globalCompositeOperation = 'source-over';
+      o.globalAlpha = 1;
+    }
+    // مؤثرات الطبقة (المرحلة 4)
+    if (fxOn) filters.push(...applyLayerEffects(off, s, opts.pxScale || 1, m, w, h, layer));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.filter = filters.length ? filters.join(' ') : 'none';
     ctx.drawImage(off, 0, 0);

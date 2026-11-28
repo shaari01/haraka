@@ -513,3 +513,9 @@ html.ui-mobile .editor.isolating .iso-sheet { display: flex; flex-direction: col
 .fr-transport .btn.primary { background: var(--accent); }
 .fr-pos { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fr-tween .btn { margin-top: 4px; }
+
+/* المرحلة 4: الضبط والمؤثرات */
+.fx-item { border-radius: 8px; background: var(--panel2); margin: 4px 0; padding: 0 8px; }
+.fx-item > summary { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; list-style: none; font-size: 13px; }
+.fx-item > summary::-webkit-details-marker { display: none; }
+.fx-item[open] { padding-bottom: 6px; }
