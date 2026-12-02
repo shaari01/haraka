@@ -1,5 +1,5 @@
-// يبني «دليل-حركة» بصيغتي PDF وDOCX من محتوى الدليل نفسه داخل البرنامج (src/guide/data.js)
-// التشغيل: node scripts/build-guide.mjs  ← يكتب public/دليل-حركة.pdf و public/دليل-حركة.docx
+// يبني «دليل-لقطة» بصيغتي PDF وDOCX من محتوى الدليل نفسه داخل البرنامج (src/guide/data.js)
+// التشغيل: node scripts/build-guide.mjs  ← يكتب public/دليل-لقطة.pdf و public/دليل-لقطة.docx
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ import { ACTIONS } from '../src/ui/actions.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const OUT = join(root, 'public');
-const NAME = 'دليل-حركة';
+const NAME = 'دليل-لقطة';
 const URL_APP = 'https://shaari01.github.io/haraka/';
 const today = '2026/11/28';
 
@@ -21,7 +21,7 @@ const fontLatin = (w) => readFileSync(join(root, `node_modules/@fontsource/tajaw
 // ——— المحتوى بترتيب واحد للصيغتين ———
 function sections() {
   const s = [];
-  s.push({ h: 'ما هو «حركة»؟', p: ['برنامج عربي لتحريك الصور والتصميمات والتراكيب الخطية، يعمل على الجوال والتابلت واللابتوب، وبلا إنترنت بعد أول فتح.', `الرابط: ${URL_APP}`] });
+  s.push({ h: 'ما هو «لقطة»؟', p: ['برنامج عربي لتحريك الصور والتصميمات والتراكيب الخطية، يعمل على الجوال والتابلت واللابتوب، وبلا إنترنت بعد أول فتح.', `الرابط: ${URL_APP}`] });
   s.push({ h: 'أساسيات', list: BASICS });
   s.push({ h: 'الأوضاع الثلاثة', p: ['عند إنشاء مشروع تختار الوضع الذي يناسب عملك، وكل الأدوات متاحة في كل الأوضاع.'],
     subs: MODES_GUIDE.map((g) => { const m = MODES.find((x) => x.id === g.mode); return { h: `الوضع ${MODES.indexOf(m) + 1}: ${m.title} (${m.like})`, p: [m.when, ...(g.intro ? [g.intro] : [])], list: g.steps, ordered: !g.intro }; }) });
@@ -58,7 +58,7 @@ dt,dd{page-break-inside:avoid}
 kbd{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:T,monospace;border:1px solid #bbb;border-radius:4px;padding:0 6px;background:#f4f4f4;font-size:10.5pt}
 li{margin:2px 0}p{margin:4px 0}
 </style></head><body>
-<div class="cover"><h1>دليل حركة</h1><div class="bar"></div><p>برنامج الصور المتحركة</p><p>الأوضاع الثلاثة، والواجهات الثلاث، وكل الأدوات والاختصارات</p><p style="margin-top:30px;font-size:11pt">${today} · ${URL_APP}</p></div>
+<div class="cover"><h1>دليل لقطة</h1><div class="bar"></div><p>برنامج الصور المتحركة</p><p>الأوضاع الثلاثة، والواجهات الثلاث، وكل الأدوات والاختصارات</p><p style="margin-top:30px;font-size:11pt">${today} · ${URL_APP}</p></div>
 ${sections().map((x) => block(x, 2)).join('')}
 </body></html>`;
 }
@@ -100,12 +100,12 @@ async function buildDocx() {
     if (x.defs) out.push(defsTable(x.defs), para(''));
     for (const y of x.subs || []) block(y, lvl + 1);
   };
-  out.push(para('', {}), para('', {}), para('', {}), para('دليل حركة', { center: true, size: 72, bold: true, color: '8E4BA6' }), para('برنامج الصور المتحركة', { center: true, size: 30 }),
+  out.push(para('', {}), para('', {}), para('', {}), para('دليل لقطة', { center: true, size: 72, bold: true, color: '8E4BA6' }), para('برنامج الصور المتحركة', { center: true, size: 30 }),
     para('الأوضاع الثلاثة، والواجهات الثلاث، وكل الأدوات والاختصارات', { center: true, size: 26, color: '555555' }), para(`${today} · ${URL_APP}`, { center: true, size: 22, color: '777777' }),
     new Paragraph({ children: [new PageBreak()] }));
   for (const x of sections()) block(x, 2);
   const doc = new Document({
-    creator: 'حركة', title: 'دليل حركة', description: 'دليل برنامج حركة',
+    creator: 'لقطة', title: 'دليل لقطة', description: 'دليل برنامج لقطة',
     styles: { default: { document: { run: { font: { name: FONT, cs: FONT }, rightToLeft: true } } } },
     numbering: { config: [{ reference: 'num', levels: [{ level: 0, format: 'decimal', text: '%1.', alignment: AlignmentType.RIGHT, style: { paragraph: { indent: { right: 400, hanging: 300 } } } }] }] },
     sections: [{ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1000, right: 1000 } } }, children: out }]

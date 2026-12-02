@@ -1,7 +1,7 @@
 // «استيراد من برامجي»: يقرأ ما أرسلته برامج المجموعة الأخرى (نفس النطاق) إلى صندوق الوارد المشترك في IndexedDB
 import { h, btn, clear, toast, modal } from './dom.js';
 
-const PROGRAMS = { haraka: 'حركة', midad: 'كلمة', suwar: 'لوحة', mashhad: 'مشهد', sada: 'نغمة', lawha: 'لوحة' };
+const PROGRAMS = { haraka: 'لقطة', midad: 'كلمة', suwar: 'لوحة', mashhad: 'مشهد', sada: 'نغمة', lawha: 'لوحة' };
 
 export function listInbox() {
   return new Promise((resolve) => {

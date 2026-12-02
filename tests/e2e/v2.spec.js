@@ -15,7 +15,7 @@ async function create(page, mode) {
 test('مشروع جديد بوضع وخلفية شفافة', async ({ page }) => {
   await create(page, 'frames');
   expect(await ed(page, (e) => [e.project.mode, e.project.background])).toEqual(['frames', null]);
-  await page.evaluate(() => document.title).then((t) => expect(t).toContain('حركة'));
+  await page.evaluate(() => document.title).then((t) => expect(t).toContain('لقطة'));
 });
 
 test('الجوال: تبويبات وطبقات وأدوات وصفحة العزل', async ({ page }, info) => {

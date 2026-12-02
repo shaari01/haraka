@@ -69,7 +69,7 @@ export function openToolsGuide(part = 'tools') {
   };
   draw();
   const files = h('div.guide-files',
-    h('a.btn', { href: './دليل-حركة.pdf', download: 'دليل-حركة.pdf', 'data-testid': 'guide-pdf', html: icon('download', 18) + '<span>الدليل PDF</span>' }),
-    h('a.btn', { href: './دليل-حركة.docx', download: 'دليل-حركة.docx', 'data-testid': 'guide-docx', html: icon('download', 18) + '<span>الدليل DOCX</span>' }));
-  modal('دليل حركة', h('div', search, seg, body, files), [], { wide: true }).el.dataset.testid = 'tools-guide';
+    h('a.btn', { href: './دليل-لقطة.pdf', download: 'دليل-لقطة.pdf', 'data-testid': 'guide-pdf', html: icon('download', 18) + '<span>الدليل PDF</span>' }),
+    h('a.btn', { href: './دليل-لقطة.docx', download: 'دليل-لقطة.docx', 'data-testid': 'guide-docx', html: icon('download', 18) + '<span>الدليل DOCX</span>' }));
+  modal('دليل لقطة', h('div', search, seg, body, files), [], { wide: true }).el.dataset.testid = 'tools-guide';
 }

@@ -15,7 +15,7 @@ export async function renderHome(root, { open }) {
   clear(root);
   const grid = h('div.projects', { 'data-testid': 'projects' });
   const head = h('header.home-head',
-    h('div.brand', h('img', { src: 'icons/icon-192.png', alt: '', width: 56, height: 56 }), h('div', h('h1', 'حركة'), h('p', 'حرّك تصميماتك وصورك وتراكيبك الخطية'))),
+    h('div.brand', h('img', { src: 'icons/icon-192.png', alt: '', width: 56, height: 56 }), h('div', h('h1', 'لقطة'), h('p', 'حرّك تصميماتك وصورك وتراكيبك الخطية'))),
     h('div.home-actions',
       btn('plus', 'مشروع جديد', () => newProjectDialog(open), { cls: 'primary big', testid: 'new-project' }),
       btn('folder', 'فتح ملف', () => openFile(open), { testid: 'open-file', title: 'افتح ملف مشروع .haraka من الجهاز' }),

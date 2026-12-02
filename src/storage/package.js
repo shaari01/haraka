@@ -31,7 +31,7 @@ export async function exportProjectFile(p) {
 export async function importProjectFile(file) {
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
   const meta = files['project.json'] && JSON.parse(strFromU8(files['project.json']));
-  if (meta?.format !== 'haraka-project') throw new Error('هذا ليس ملف مشروع من «حركة»');
+  if (meta?.format !== 'haraka-project') throw new Error('هذا ليس ملف مشروع من «لقطة»');
   const types = files['types.json'] ? JSON.parse(strFromU8(files['types.json'])) : {};
   for (const [path, data] of Object.entries(files)) {
     if (!path.startsWith('blobs/')) continue;

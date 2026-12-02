@@ -11,8 +11,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name: 'حركة — الصور المتحركة',
-        short_name: 'حركة',
+        name: 'لقطة — الصور المتحركة',
+        short_name: 'لقطة',
         description: 'حرّك صورك وتراكيبك الخطية بالمفاتيح، وصدّرها MP4 وGIF.',
         lang: 'ar',
         dir: 'rtl',
