@@ -6,7 +6,7 @@ const phone = (page) => (page.viewportSize()?.width || 1000) < 600;
 async function open(page, id) {
   if (phone(page)) {
     if (await page.getByTestId('iso-bar').isVisible()) await page.getByTestId('iso-ok').click();
-    await page.getByTestId('tab-adjust').click();
+    await page.getByTestId(['effects', 'fx'].includes(id) ? 'tab-fx' : 'tab-adjust').click();
     await page.getByTestId('mt-' + id).click();
   }
 }

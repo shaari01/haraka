@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { makePng, newProject, importFile, openLibrary, closePanels, ed, coverage } from './helpers.js';
+import { makePng, newProject, importFile, openLibrary, closePanels, ed, coverage, openExport } from './helpers.js';
 
 const isPhone = (page) => (page.viewportSize()?.width || 1000) < 900;
 
@@ -33,7 +33,7 @@ async function centroid(page, t, rgb) {
 }
 
 async function exportAs(page, format) {
-  await page.getByTestId('export').click();
+  await openExport(page);
   await page.getByTestId('export-format').selectOption(format);
   await page.locator('select[aria-label="الدقة"]').selectOption('480');
   await page.getByTestId('do-export').click();

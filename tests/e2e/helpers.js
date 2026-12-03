@@ -34,12 +34,32 @@ export async function newProject(page, { size = '1:1' } = {}) {
 export async function importFile(page, file) {
   const isPhone = (page.viewportSize()?.width || 1000) < 900;
   const before = await page.evaluate(() => window.__editor?.ed.project.assets.length || 0);
-  if (isPhone && !(await page.locator('.library.open').count())) await page.getByTestId('m-library').click();
+  let backTab = null;
+  if (isPhone && !(await page.locator('.library.open').count())) {
+    if ((page.viewportSize()?.width || 1000) < 600 && !(await page.getByTestId('m-library').isVisible())) {
+      if (await page.getByTestId('iso-ok').isVisible()) await page.getByTestId('iso-ok').click();
+      backTab = await page.locator('.m-tab[aria-selected="true"]').getAttribute('data-testid');
+      await page.getByTestId('tab-elements').click();
+    }
+    await page.getByTestId('m-library').click();
+  }
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('import').click();
   await (await chooser).setFiles(file);
   await page.waitForFunction((n) => window.__editor?.ed.project.assets.length > n && !window.__editor.ed.importing, before);
   if (isPhone && await page.locator('.library.open').count()) await page.locator('.library [data-testid=panel-close]').click();
+  if (backTab) await page.getByTestId(backTab).click();
+}
+
+/** نافذة التصدير: زر «تصدير» على الحاسوب، و🏠 ← حفظ باسم ← صيغة على الجوال */
+export async function openExport(page) {
+  if ((page.viewportSize()?.width || 1000) < 600) {
+    if (await page.getByTestId('iso-ok').isVisible()) await page.getByTestId('iso-ok').click();
+    await page.getByTestId('m-home').click();
+    await page.getByTestId('hm-saveas').click();
+    await page.locator('[data-fmt="mp4"]').click();
+    await page.getByTestId('saveas-ok').click();
+  } else await page.getByTestId('export').click();
 }
 
 export async function openLibrary(page) {
@@ -70,11 +90,20 @@ export async function accept(page) {
   await page.getByTestId('trial-bar').waitFor({ state: 'hidden' });
 }
 
-const TOOL_TAB = { path: 'keys', draw: 'frames', perform: 'keys', cine: 'keys', puppet: 'keys' };
+// الجوال (نموذج «كلمة»): أدوات المشهد داخل صفحات عزل؛ استدعاؤها ثانية يعتمد ويعود
+const TOOL_TAB = { path: ['keys', 'pathsec'], draw: ['draw', 'drawsec'], perform: ['keys', 'perform'], cine: ['fx', 'cinesec'], puppet: ['shape', 'puppetsec'] };
 /** يختار أداة المشهد: من شريط الأدوات على الحاسوب، ومن تبويبها على الجوال */
 export async function useTool(page, id) {
   if ((page.viewportSize()?.width || 1000) < 600) {
-    await page.getByTestId('tab-' + TOOL_TAB[id]).click();
-    await page.getByTestId('mt-' + id).click();
+    const [tab, mt] = TOOL_TAB[id];
+    if (await page.getByTestId('iso-ok').isVisible()) {
+      const cur = await page.evaluate(() => window.__editor.ed.tool);
+      await page.getByTestId('iso-ok').click();
+      if (cur === id) return;
+    }
+    await page.getByTestId('tab-' + tab).click();
+    await page.getByTestId('mt-' + mt).click();
   } else await page.getByTestId('tool-' + id).click();
 }
+/** معرّف الزر بحسب الواجهة (الجوال له شريطه العلوي) */
+export const tid = (page, desk, phone) => ((page.viewportSize()?.width || 1000) < 600 ? phone : desk);

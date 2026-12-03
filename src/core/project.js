@@ -15,7 +15,20 @@ export const PROPS = {
   blur: { label: 'الضبابية', def: 0, step: 0.5, min: 0, max: 100, unit: 'px', group: 'look' },
   brightness: { label: 'السطوع', def: 1, step: 0.01, min: 0, max: 3, unit: '', group: 'look', pct: true },
   tintAmount: { label: 'قوة اللون', def: 0, step: 0.01, min: 0, max: 1, unit: '', group: 'look', pct: true },
-  tint: { label: 'اللون', def: '#ffc857', type: 'color', group: 'look' }
+  tint: { label: 'اللون', def: '#ffc857', type: 'color', group: 'look' },
+  // الرسالة 4: تحجيم غير متناسق، وثلاثي الأبعاد، وتشويه حي، وتفكك وتحوّل (كلها قابلة للتحريك)
+  scaleX: { label: 'العرض', def: 1, step: 0.01, min: -5, max: 5, unit: '×', group: 'shape', pct: true },
+  scaleY: { label: 'الطول', def: 1, step: 0.01, min: -5, max: 5, unit: '×', group: 'shape', pct: true },
+  rotX: { label: 'دوران X', def: 0, step: 1, min: -360, max: 360, unit: '°', group: 'd3' },
+  rotY: { label: 'دوران Y', def: 0, step: 1, min: -360, max: 360, unit: '°', group: 'd3' },
+  persp: { label: 'المنظور', def: 0.5, step: 0.01, min: 0, max: 1, unit: '', group: 'd3', pct: true },
+  wrap: { label: 'اللفّ', def: 0, step: 0.01, min: 0, max: 1, unit: '', group: 'd3', pct: true },
+  spin: { label: 'الدوران حول المحور', def: 0, step: 1, min: -720, max: 720, unit: '°', group: 'd3' },
+  ripple: { label: 'تموج', def: 0, step: 0.01, min: -1, max: 1, unit: '', group: 'warp', pct: true },
+  twirl: { label: 'دوامة', def: 0, step: 1, min: -720, max: 720, unit: '°', group: 'warp' },
+  bulge: { label: 'انتفاخ', def: 0, step: 0.01, min: -1, max: 1, unit: '', group: 'warp', pct: true },
+  dissolve: { label: 'تفكك', def: 0, step: 0.01, min: 0, max: 1, unit: '', group: 'break', pct: true },
+  morph: { label: 'تحوّل', def: 0, step: 0.01, min: 0, max: 1, unit: '', group: 'break', pct: true }
 };
 export const PROP_KEYS = Object.keys(PROPS);
 export const PHASE1_PROPS = ['x', 'y', 'scale', 'rotation', 'opacity'];
@@ -130,7 +143,8 @@ export function localMatrix(layer, asset, s) {
   let m = translate(s.x, s.y);
   m = multiply(m, rotate(s.rotation));
   if (s.skewX) m = multiply(m, skewX(s.skewX));
-  m = multiply(m, scale(s.scale));
+  const sx = s.scale * (s.scaleX ?? 1), sy = s.scale * (s.scaleY ?? 1);
+  m = multiply(m, scale(sx, sy));
   m = multiply(m, translate(-layer.anchorX * w, -layer.anchorY * h));
   return m;
 }

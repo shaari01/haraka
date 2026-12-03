@@ -60,7 +60,7 @@ export class Library {
         toast(e.message || 'تعذر الاستيراد', 'error');
       }
     }
-    if (added) { this.ed.commit(); toast(`أُضيف ${added} إلى المكتبة`); }
+    if (added) { this.ed.commit(); toast('✓ ' + added); }
     } finally { this.ed.importing--; }
   }
 

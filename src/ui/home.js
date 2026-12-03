@@ -5,27 +5,35 @@ import { listProjects, saveProject, deleteProject, loadProject } from '../storag
 import { createProject, SIZE_PRESETS, migrate } from '../core/project.js';
 import { uid } from '../core/math.js';
 import { MODES, openModesGuide, openToolsGuide } from './guide.js';
-import { storedUi, setStoredUi, storedTheme, setStoredTheme } from './uimode.js';
+import { storedUi, setStoredUi, storedTheme, setStoredTheme, isMobile } from './uimode.js';
 import { importProjectFile } from '../storage/package.js';
 import { pickFiles } from './dom.js';
+import { gesturesOn, setGestures } from './mobile.js';
+import { aiSettingsSection } from '../features/ai.js';
 
 export const homeExtras = []; // أزرار إضافية في الشاشة الرئيسية (مثل الأمثلة)
 
 export async function renderHome(root, { open }) {
   clear(root);
+  const mob = isMobile();
+  const tid = (id) => (mob ? 'desk-' + id : id); // على الجوال تحمل القائمة الأولى المعرّفات نفسها
   const grid = h('div.projects', { 'data-testid': 'projects' });
   const head = h('header.home-head',
     h('div.brand', h('img', { src: 'icons/icon-192.png', alt: '', width: 56, height: 56 }), h('div', h('h1', 'لقطة'), h('p', 'حرّك تصميماتك وصورك وتراكيبك الخطية'))),
     h('div.home-actions',
-      btn('plus', 'مشروع جديد', () => newProjectDialog(open), { cls: 'primary big', testid: 'new-project' }),
-      btn('folder', 'فتح ملف', () => openFile(open), { testid: 'open-file', title: 'افتح ملف مشروع .haraka من الجهاز' }),
-      btn('settings', 'الإعدادات', () => settingsDialog(), { testid: 'settings' }),
-      btn('book', 'دليل الأوضاع الثلاثة', () => openModesGuide(), { testid: 'open-modes-guide' }),
-      btn('help', 'دليل الأدوات', () => openToolsGuide(), { testid: 'open-tools-guide' }),
+      btn('plus', 'مشروع جديد', () => newProjectDialog(open), { cls: 'primary big', testid: tid('new-project') }),
+      btn('folder', 'فتح ملف', () => openFile(open), { testid: tid('open-file'), title: 'افتح ملف مشروع .haraka من الجهاز' }),
+      btn('settings', 'الإعدادات', () => settingsDialog(), { testid: tid('settings') }),
+      btn('book', 'دليل الأوضاع الثلاثة', () => openModesGuide(), { testid: tid('open-modes-guide') }),
+      btn('help', 'دليل الأدوات', () => openToolsGuide(), { testid: tid('open-tools-guide') }),
       ...homeExtras.map((x) => btn(x.icon, x.label, () => x.onClick(open), { cls: x.cls || '', testid: x.testid }))
     )
   );
-  root.append(h('div.home', head, h('h2.section-title', 'مشاريعي'), grid, installHint()));
+  // الجوال: الشاشة الأولى قائمة «كلمة» (أيقونة وكلمة) ثم بطاقات المشاريع
+  const startList = h('nav.start-list', { 'data-testid': 'start-list' },
+    ...[['plus', 'جديد', () => newProjectDialog(open), mob ? 'new-project' : 'start-new'], ['folder', 'فتح', () => openFile(open), mob ? 'open-file' : 'start-open'], ['settings', 'إعدادات', () => settingsDialog(), mob ? 'settings' : 'start-settings'], ['power', 'إنهاء', () => { try { window.close(); } catch {} history.back(); }, 'start-quit']]
+      .map(([ic, l, fn, id]) => h('button.start-row', { type: 'button', 'data-testid': id, onclick: fn, html: icon(ic, 22) + `<span>${l}</span>` })));
+  root.append(h('div.home', head, startList, h('h2.section-title', 'مشاريعي'), grid, installHint()));
   const list = await listProjects();
   if (!list.length) {
     grid.append(h('div.empty.big', h('p', 'لا توجد مشاريع بعد.'), h('p.muted', 'اضغط «مشروع جديد» واختر المقاس، ثم استورد صورة وحرّكها بمفتاحين.')));
@@ -96,9 +104,12 @@ export function settingsDialog() {
   modal('الإعدادات', h('div',
     h('p.field-label', 'الواجهة'),
     seg([['auto', 'تلقائي'], ['mobile', 'جوال'], ['tablet', 'تابلت'], ['laptop', 'لابتوب']], ui, 'ui', (v) => setStoredUi(v)),
-    h('p.muted', 'تلقائي: جوال للشاشة الأضيق من 600، وتابلت حتى 1199 أو مع اللمس، ولابتوب من 1200 مع فأرة.'),
     h('p.field-label', 'السمة'),
-    seg([['dark', 'داكنة'], ['light', 'فاتحة']], th, 'theme', (v) => setStoredTheme(v))
+    seg([['dark', 'داكنة'], ['light', 'فاتحة']], th, 'theme', (v) => setStoredTheme(v)),
+    h('p.field-label', 'الإيماءات'),
+    seg([['on', '✓'], ['off', '✕']], gesturesOn() ? 'on' : 'off', 'gest', (v) => setGestures(v === 'on')),
+    aiSettingsSection(),
+    isMobile() ? h('div.row', btn('help', 'دليل', () => openToolsGuide(), { testid: 'open-tools-guide' }), btn('book', 'الأوضاع', () => openModesGuide(), { testid: 'open-modes-guide' })) : ''
   )).el.dataset.testid = 'settings-dialog';
 }
 
@@ -109,7 +120,7 @@ function installHint() {
   const show = () => {
     clear(box);
     if (window.__installPrompt) {
-      box.append(btn('import', 'ثبّت حركة على هذا الجهاز', async () => {
+      box.append(btn('import', 'ثبّت لقطة على هذا الجهاز', async () => {
         window.__installPrompt.prompt();
         await window.__installPrompt.userChoice;
         window.__installPrompt = null; show();

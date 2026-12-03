@@ -31,17 +31,19 @@ test('الجوال: تبويبات وطبقات وأدوات وصفحة العز
   const y = async (id) => (await page.getByTestId(id).boundingBox()).y;
   expect(await y('m-tabs')).toBeGreaterThan(await y('m-layers'));
   expect(await y('m-layers')).toBeGreaterThan(await y('m-tools'));
-  // قائمة الطبقة: إخفاء ثم قفل
-  await page.getByTestId('layer-menu').click();
+  // قائمة الطبقة: ضغطة على الطبقة المختارة (إخفاء ثم إظهار ثم للخلف)
+  const selLayer = () => page.locator('[data-testid=m-layer].sel');
+  await selLayer().click();
   await page.getByTestId('lm-visible').click();
   expect(await ed(page, (e) => e.layer.visible)).toBe(false);
-  await page.getByTestId('layer-menu').click();
+  await selLayer().click();
   await page.getByTestId('lm-visible').click();
-  await page.getByTestId('layer-menu').click();
+  await selLayer().click();
   await page.getByTestId('lm-back').click();
   const top = await ed(page, (e) => e.project.layers[1].name);
   expect(top).toContain('أ');
   // صفحة العزل: ✕ يعيد كل شيء
+  await page.getByTestId('tab-keys').click();
   await page.getByTestId('mt-transform').click();
   await expect(page.getByTestId('iso-bar')).toBeVisible();
   await expect(page.getByTestId('m-tabs')).toBeHidden();
@@ -65,10 +67,9 @@ test('الجوال: تبويبات وطبقات وأدوات وصفحة العز
   await page.goBack();
   await expect(page.getByTestId('iso-bar')).toBeHidden();
   expect(await ed(page, (e) => [e.isolate, e.layer.props.x])).toEqual([null, 120]);
-  // تبويب الرئيسية
-  await page.getByTestId('tab-home').click();
-  await expect(page.getByTestId('mt-saveas')).toBeVisible();
-  await expect(page.getByTestId('mt-export')).toBeVisible();
+  // 🏠: جديد، فتح، حفظ، حفظ باسم، إعدادات، إنهاء
+  await page.getByTestId('m-home').click();
+  for (const id of ['hm-new', 'hm-open', 'hm-save', 'hm-saveas', 'hm-settings', 'hm-quit']) await expect(page.getByTestId(id)).toBeVisible();
 });
 
 test('المقاسات الثلاثة: الواجهة المناسبة بلا تمرير أفقي', async ({ page }, info) => {
@@ -82,7 +83,7 @@ test('المقاسات الثلاثة: الواجهة المناسبة بلا ت
     await expect(page.locator('html')).toHaveClass(new RegExp(cls));
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(over, `${w}×${hh}`).toBeLessThanOrEqual(1);
-    await expect(page.getByTestId('play')).toBeVisible();
+    await expect(page.getByTestId(cls === 'ui-mobile' ? 'm-play' : 'play')).toBeVisible();
   }
 });
 

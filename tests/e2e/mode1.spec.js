@@ -71,7 +71,7 @@ test('الوضع 1: دخول وتأكيد وخروج، وجزء الحركات،
   expect(await ed(page, (e, id) => e.project.anims.filter((a) => a.layerId === id).length, second)).toBe(3);
 
   // تسجيل: WebM بخلفية شفافة مختارة تلقائيًا
-  if (phone(page)) { await page.getByTestId('tab-presets').click(); await page.getByTestId('mt-ppt-record').click(); }
+  if (phone(page)) { await page.getByTestId('m-home').click(); await page.getByTestId('hm-saveas').click(); await page.locator('[data-fmt="webm"]').click(); await page.getByTestId('saveas-ok').click(); }
   else await page.getByTestId('ppt-record').click();
   await expect(page.getByTestId('export-format')).toHaveValue('webm');
   await expect(page.getByTestId('export-transparent')).toBeChecked();

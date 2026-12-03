@@ -7,7 +7,9 @@ export const KINDS = {
   entrance: { label: 'دخول', color: '#5fd38d' },
   emphasis: { label: 'تأكيد', color: '#f2c94c' },
   exit: { label: 'خروج', color: '#ff5d73' },
-  path: { label: 'مسار حركة', color: '#7fb2ff' }
+  path: { label: 'مسار حركة', color: '#7fb2ff' },
+  d3: { label: 'ثلاثي', color: '#b08cff' },
+  shatter: { label: 'تفكك', color: '#ff9f43' }
 };
 
 const DIRS4 = [['bottom', 'من الأسفل'], ['top', 'من الأعلى'], ['left', 'من اليسار'], ['right', 'من اليمين']];
@@ -29,7 +31,8 @@ export const EFFECTS = {
     { id: 'growturn', label: 'نمو ودوران' },
     { id: 'zoom', label: 'تكبير' },
     { id: 'swivel', label: 'دوران محوري' },
-    { id: 'bounce', label: 'ارتداد' }
+    { id: 'bounce', label: 'ارتداد' },
+    { id: 'corner', label: 'من الزاوية', dirs: [['tl', 'أعلى يمين'], ['tr', 'أعلى يسار'], ['bl', 'أسفل يمين'], ['br', 'أسفل يسار']] }
   ],
   emphasis: [
     { id: 'pulse', label: 'نبض' },
@@ -46,7 +49,29 @@ export const EFFECTS = {
     { id: 'linecolor', label: 'تغيير لون الحد', color: true },
     { id: 'fillcolor', label: 'تغيير لون التعبئة', color: true },
     { id: 'flash', label: 'وميض عريض' },
-    { id: 'wave', label: 'موجة' }
+    { id: 'wave', label: 'موجة' },
+    { id: 'squash', label: 'هرس' },
+    { id: 'ripple', label: 'تموج' },
+    { id: 'twirl', label: 'دوامة' },
+    { id: 'bulge', label: 'انتفاخ' }
+  ],
+  // ثلاثي الأبعاد (WebGL): لف على أسطوانة أو كرة أو بيضة مع دوران 360°، وقلب حول X وY
+  d3: [
+    { id: 'cyl', label: 'أسطوانة' },
+    { id: 'sphere', label: 'كرة' },
+    { id: 'egg', label: 'بيضة' },
+    { id: 'flipX', label: 'قلب' },
+    { id: 'flipY', label: 'دوران' },
+    { id: 'swing', label: 'باب' },
+    { id: 'tilt', label: 'إمالة' }
+  ],
+  // التفكك والتجميع والتحوّل
+  shatter: [
+    { id: 'glass', label: 'زجاج' },
+    { id: 'dust', label: 'غبار' },
+    { id: 'fireworks', label: 'ألعاب' },
+    { id: 'assemble', label: 'تجميع' },
+    { id: 'morph', label: 'تحوّل', target: true }
   ],
   path: [
     { id: 'line', label: 'خط', dirs: PATH_DIRS },
@@ -58,13 +83,13 @@ export const EFFECTS = {
   ]
 };
 // الخروج يعكس الدخول
-EFFECTS.exit = EFFECTS.entrance.map((e) => ({ ...e, label: e.label.replace('للداخل', 'للخارج').replace('ظهور', 'اختفاء').replace('نمو ودوران', 'تقلص ودوران').replace('تكبير', 'تصغير') }));
+EFFECTS.exit = EFFECTS.entrance.filter((e) => e.id !== 'corner').concat([{ id: 'corner', label: 'إلى الزاوية', dirs: EFFECTS.entrance.at(-1).dirs }]).map((e) => ({ ...e, label: e.label.replace('للداخل', 'للخارج').replace('ظهور', 'اختفاء').replace('نمو ودوران', 'تقلص ودوران').replace('تكبير', 'تصغير') }));
 
 export function effectDef(kind, id) { return EFFECTS[kind]?.find((e) => e.id === id); }
 export function effectLabel(a) { return effectDef(a.kind, a.effect)?.label || a.effect; }
 
 // الحركات التي تبقى نتيجتها بعد انتهائها (كما في PowerPoint)
-const PERSIST = new Set(['spin', 'growshrink', 'desaturate', 'darken', 'lighten', 'transparency', 'objcolor', 'complement', 'linecolor', 'fillcolor']);
+const PERSIST = new Set(['glass', 'dust', 'fireworks', 'morph', 'spin', 'growshrink', 'desaturate', 'darken', 'lighten', 'transparency', 'objcolor', 'complement', 'linecolor', 'fillcolor']);
 
 export function createAnim(layerId, kind, effect, opts = {}) {
   const def = effectDef(kind, effect);
@@ -77,7 +102,8 @@ export function createAnim(layerId, kind, effect, opts = {}) {
     repeat: opts.repeat ?? 1, // عدد المرات، أو 'end' حتى نهاية المشهد
     color: opts.color ?? (def?.color ? '#e63946' : null),
     amount: opts.amount ?? 1.5,
-    points: opts.points || null
+    points: opts.points || null,
+    target: opts.target || null // طبقة الهدف للتحوّل
   };
 }
 
@@ -174,6 +200,13 @@ function entranceState(a, p, st, W, H, cx, cy) {
     case 'zoom': st.s *= e; st.alpha *= Math.min(1, p * 1.5); break;
     case 'swivel': st.sx *= Math.abs(Math.cos((1 - e) * Math.PI * 2.5)) * (0.15 + 0.85 * e) + 0.0001; st.alpha *= Math.min(1, p * 3); break;
     case 'bounce': st.dy -= (1 - bounceOut(p)) * Math.min(H * 0.6, cy + st.r); st.alpha *= Math.min(1, p * 4); break;
+    case 'corner': {
+      const d = a.dir || 'tl';
+      const tx = d.includes('l') ? -st.r : W + st.r, ty = d.includes('t') ? -st.r : H + st.r;
+      st.dx += (tx - cx) * (1 - e); st.dy += (ty - cy) * (1 - e);
+      st.s *= 0.25 + 0.75 * e; st.rot += -180 * (1 - e);
+      break;
+    }
   }
 }
 
@@ -195,7 +228,40 @@ function emphasisState(a, p, st) {
     case 'fillcolor': st.tint = a.color || '#e63946'; st.tintAmt = Math.max(st.tintAmt, e); break;
     case 'flash': st.bright *= 1 + 1.4 * bump; st.s *= 1 + 0.06 * bump; break;
     case 'wave': st.dy -= 24 * Math.sin(2 * Math.PI * p) * bump; st.skew += 10 * Math.sin(2 * Math.PI * p); break;
+    case 'squash': { const q = 0.3 * Math.sin(2 * Math.PI * p) * (1 - p * 0.5); st.sx *= 1 + q; st.sy *= 1 - q; break; }
+    case 'ripple': st.p3.ripple = (st.p3.ripple || 0) + 0.6 * bump; break;
+    case 'twirl': st.p3.twirl = (st.p3.twirl || 0) + 200 * bump; break;
+    case 'bulge': st.p3.bulge = (st.p3.bulge || 0) + 0.6 * bump; break;
   }
+}
+
+/** ثلاثي الأبعاد: قيم تُضاف إلى خصائص الطبقة لمحرك WebGL */
+function d3State(a, p, st) {
+  const e = easeInOut(p), P = st.p3;
+  switch (a.effect) {
+    case 'cyl': case 'sphere': case 'egg':
+      P.wrap = 1; P.spin = (P.spin || 0) + 360 * e;
+      P._lay = { ...(P._lay || {}), wrapShape: a.effect === 'cyl' ? 'cylinder' : a.effect };
+      break;
+    case 'flipX': P.rotX = (P.rotX || 0) + 360 * e; break;
+    case 'flipY': P.rotY = (P.rotY || 0) + 360 * e; break;
+    case 'swing': P.rotY = (P.rotY || 0) + 50 * Math.sin(2 * Math.PI * p) * (1 - p * 0.6); break;
+    case 'tilt': P.rotX = (P.rotX || 0) + 35 * Math.sin(2 * Math.PI * p) * (1 - p * 0.5); break;
+  }
+}
+
+/** التفكك والتجميع والتحوّل */
+function shatterState(a, p, st) {
+  const e = easeInOut(p), P = st.p3;
+  if (a.effect === 'morph') {
+    if (!a.target) return;
+    P.morph = Math.max(P.morph || 0, e);
+    P._lay = { ...(P._lay || {}), morphTo: a.target };
+    return;
+  }
+  const style = a.effect === 'assemble' ? 'glass' : a.effect;
+  P.dissolve = a.effect === 'assemble' ? 1 - e : Math.max(P.dissolve || 0, e);
+  P._lay = { ...(P._lay || {}), breakStyle: a.dir && a.effect === 'assemble' ? a.dir : style };
 }
 
 /**
@@ -208,13 +274,15 @@ export function animState(project, layer, t, m, w, h, sched = schedule(project))
   if (!list.length) return null;
   const [cx, cy] = apply(m, w / 2, h / 2);
   const r = Math.hypot(m[0] * w, m[1] * w, m[2] * h, m[3] * h) / 2;
-  const st = { alpha: 1, dx: 0, dy: 0, s: 1, sx: 1, rot: 0, skew: 0, clip: null, fx: [], bright: 1, tint: null, tintAmt: 0, r, hiddenByAnim: false };
+  const st = { p3: {}, alpha: 1, dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, skew: 0, clip: null, fx: [], bright: 1, tint: null, tintAmt: 0, r, hiddenByAnim: false };
   const W = project.width, H = project.height;
   // قبل أول دخول: مخفي. بعد آخر خروج: مخفي
   const ent = list.filter((a) => a.kind === 'entrance').map((a) => sched.get(a.id)).filter(Boolean);
   const ex = list.filter((a) => a.kind === 'exit').map((a) => sched.get(a.id)).filter(Boolean);
   if (ent.length && t < Math.min(...ent.map((s) => s.t0))) { st.alpha = 0; st.hiddenByAnim = true; }
   if (ex.length && t >= Math.max(...ex.map((s) => s.end))) { st.alpha = 0; st.hiddenByAnim = true; }
+  // التجميع: قبل بدايته يكون العنصر مبعثرًا
+  for (const a of list) if (a.kind === 'shatter' && a.effect === 'assemble') { const sc = sched.get(a.id); if (sc && t < sc.t0) shatterState(a, 0, st); }
   for (const a of list) {
     const sc = sched.get(a.id);
     if (!sc || t < sc.t0) continue;
@@ -225,6 +293,8 @@ export function animState(project, layer, t, m, w, h, sched = schedule(project))
     if (a.kind === 'entrance') { if (!done) entranceState(a, p, st, W, H, cx, cy); }
     else if (a.kind === 'exit') { if (!done) entranceState(a, 1 - p, st, W, H, cx, cy); }
     else if (a.kind === 'emphasis') { if (!done || PERSIST.has(a.effect)) emphasisState(a, done ? 1 : p, st); }
+    else if (a.kind === 'd3') { if (!done) d3State(a, p, st); }
+    else if (a.kind === 'shatter') { if (!done || PERSIST.has(a.effect)) shatterState(a, done ? 1 : p, st); }
     else if (a.kind === 'path') {
       // المسار يتراكم: تبقى الطبقة في نهاية كل مسار سابق
       const reps = sc.reps === Infinity ? 1 : sc.reps;
@@ -238,16 +308,30 @@ export function animState(project, layer, t, m, w, h, sched = schedule(project))
   }
   // التحويل حول مركز الطبقة في المشهد
   let mm = m;
-  if (st.dx || st.dy || st.s !== 1 || st.sx !== 1 || st.rot || st.skew) {
+  if (st.dx || st.dy || st.s !== 1 || st.sx !== 1 || st.sy !== 1 || st.rot || st.skew) {
     let pre = translate(cx + st.dx, cy + st.dy);
     if (st.rot) pre = multiply(pre, rotate(st.rot));
     if (st.skew) pre = multiply(pre, [1, 0, Math.tan(st.skew * Math.PI / 180), 1, 0, 0]);
-    pre = multiply(pre, scale(st.s * st.sx, st.s));
+    pre = multiply(pre, scale(st.s * st.sx, st.s * st.sy));
     pre = multiply(pre, translate(-cx, -cy));
     mm = multiply(pre, m);
   }
   st.m = mm;
   return st;
+}
+
+/**
+ * سلسلة على عنصر واحد بلمسة: دخول من الزاوية ← ثبات (نبض) ← تحوّل إلى عنصر آخر (إن وُجد) ← تفكك ← خروج.
+ * تعيد قائمة حركات تُضاف إلى project.anims.
+ */
+export function buildChain(layerId, { target = null, entrance = 'corner', burst = 'fireworks' } = {}) {
+  const out = [
+    createAnim(layerId, 'entrance', entrance, { start: 'after', dur: 0.9 }),
+    createAnim(layerId, 'emphasis', 'pulse', { start: 'after', dur: 0.6 })
+  ];
+  if (target) out.push(createAnim(layerId, 'shatter', 'morph', { start: 'after', dur: 1.4, target }));
+  out.push(createAnim(layerId, 'shatter', burst, { start: 'after', dur: 1.2 }));
+  return out;
 }
 
 /** يقص الطبقة في إحداثياتها المحلية (0..w، 0..h) لحركات المسح والانقسام والشكل والعجلة والأشرطة */

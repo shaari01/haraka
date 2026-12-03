@@ -3,6 +3,7 @@ import { getAsset, evalLayer, worldMatrix, isLayerActive } from './project.js';
 import { multiply, scale as mScale } from './math.js';
 import { schedule, animState, applyClip } from './pptanim.js';
 import { syncFrames } from './frames.js';
+import { needsDeform, drawDeformed } from './fx3d.js';
 import { hasAdjust, hasEffects, adjustFilterCss, applyLayerEffects } from './layerfx.js';
 
 const layerRenderers = new Map(); // نوع العنصر -> دالة رسم خاصة (تضيفها المراحل اللاحقة)
@@ -71,6 +72,13 @@ export function renderFrame(ctx, project, t, opts = {}) {
         if (ghost) a = Math.max(a, 0.18);
         s = { ...s, opacity: s.opacity * a, brightness: s.brightness * an.bright, clip: ghost && an.clip?.p <= 0.001 ? null : an.clip, fx: an.fx.length ? an.fx : null };
         if (an.tintAmt > s.tintAmount) { s.tint = an.tint; s.tintAmount = an.tintAmt; }
+        // ثلاثي الأبعاد والتفكك والتحوّل من الحركات الجاهزة
+        const P = an.p3;
+        if (P && Object.keys(P).length) {
+          for (const k of ['rotX', 'rotY', 'spin', 'ripple', 'twirl', 'bulge']) if (P[k]) s[k] = (s[k] || 0) + P[k];
+          for (const k of ['wrap', 'dissolve', 'morph']) if (P[k] != null) s[k] = k === 'dissolve' && P._lay?.breakStyle ? P[k] : Math.max(s[k] || 0, P[k]);
+          if (P._lay) s._lay = P._lay;
+        }
       }
     }
     if (s.opacity <= 0.001) continue;
@@ -104,6 +112,18 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
     paint0(c, mm);
   };
   const paint0 = (c, mm) => {
+    // لقطة 2.5D: يمر العنصر بمحرك WebGL ثم يُرسم مشوّهًا (المحتوى نفسه يُرسم بالطريقة العادية)
+    const L = s._lay ? { ...layer, ...s._lay } : layer;
+    if (!opts._raw && needsDeform(s, L)) {
+      const raster = (rc) => drawLayerContent(rc, project, layer, asset, s, t, opts);
+      let target = null;
+      if (L.morphTo && (s.morph || 0) > 0.001) {
+        const tl = project.layers.find((x) => x.id === L.morphTo);
+        const ta = tl && getAsset(project, tl.assetId);
+        if (tl && ta) { const ts = evalLayer(tl, t); target = { w: ta.width || 100, h: ta.height || 100, raster: (rc) => drawLayerContent(rc, project, tl, ta, ts, t, opts) }; }
+      }
+      if (drawDeformed(c, { s, layer: L, w, h, t, m: mm, raster, target })) return;
+    }
     let drawn = false;
     for (const dec of layerDecorators) {
       if (dec(c, { project, layer, asset, src, s, m: mm, t, opts, w, h })) { drawn = true; break; }
@@ -149,6 +169,19 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
     ctx.drawImage(off, 0, 0);
   }
   ctx.restore();
+}
+
+/** يرسم محتوى الطبقة وحده في إحداثياتها (0..w، 0..h) دون تحويل أو شفافية — يستعمله محرك 2.5D */
+function drawLayerContent(c, project, layer, asset, s, t, opts) {
+  const custom = asset && layerRenderers.get(asset.type);
+  const src = asset ? opts.cache?.get(asset.id) : null;
+  const w = asset?.width || 100, h = asset?.height || 100;
+  const m = c.getTransform();
+  const mm = [m.a, m.b, m.c, m.d, m.e, m.f];
+  const o2 = { ...opts, _raw: true };
+  for (const dec of layerDecorators) if (dec(c, { project, layer, asset, src, s, m: mm, t, opts: o2, w, h })) return;
+  if (custom) custom(c, { project, layer, asset, src, s, m: mm, t, opts: o2, w, h });
+  else if (src) c.drawImage(src, 0, 0, w, h);
 }
 
 export function cameraAt(project, t) { return sceneHooks.camera ? sceneHooks.camera(project, t) : null; }

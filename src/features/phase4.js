@@ -10,6 +10,7 @@ import { icon } from '../ui/icons.js';
 import { libraryCreators } from '../ui/library.js';
 import { propSections } from '../ui/props.js';
 import { editorPlugins } from '../ui/editor.js';
+import { isMobile } from '../ui/uimode.js';
 import { registerLayerRenderer, registerDecorator, scratchCanvas } from '../core/renderer.js';
 import { registerPrepare } from '../export/frames.js';
 import { createAsset, createLayer, getAsset, instancesOf } from '../core/project.js';
@@ -92,8 +93,57 @@ function refreshText(asset) {
 }
 
 // ——— الحوار: إنشاء أو تعديل نص ———
+/** يحفظ النص في عنصر موجود أو جديد */
+async function commitText(ed, asset, st) {
+  await document.fonts?.load(`${st.weight} ${st.size}px "${st.font}"`).catch(() => {});
+  if (asset) {
+    Object.assign(asset, { text: st.text, font: st.font, size: st.size, color: st.color, weight: st.weight, outline: st.outline, outlineWidth: st.outlineWidth, name: st.text.slice(0, 24) });
+    refreshText(asset);
+    ed.commit();
+  } else {
+    const a = createAsset('text', { name: st.text.slice(0, 24), text: st.text, font: st.font, size: st.size, color: st.color, weight: st.weight, outline: st.outline, outlineWidth: st.outlineWidth, icon: 'text' });
+    refreshText(a);
+    ed.project.assets.push(a);
+    ed.editor.library.addInstance(a);
+  }
+}
+
+/**
+ * الجوال (الرسالة 4، البند 2): نافذة نص ملتصقة فوق لوحة المفاتيح، حتى 4 أسطر، ومعاينة بالخط المختار، و✓ و✕ تحتها.
+ * تتبع لوحة المفاتيح بـ visualViewport (وVirtualKeyboard API إن وُجدت).
+ */
+function textWindow(ed, asset, st) {
+  document.querySelector('.text-win')?.remove();
+  try { if (navigator.virtualKeyboard) navigator.virtualKeyboard.overlaysContent = false; } catch {}
+  const ta = h('textarea.tw-input', { dir: 'rtl', rows: 2, 'aria-label': 'النص', 'data-testid': 'text-input' }, st.text);
+  const pv = h('div.tw-preview', { 'data-testid': 'text-preview' });
+  const fonts = h('div.tw-fonts', FONTS.map((f) => h('button.tw-font', { type: 'button', 'aria-pressed': st.font === f.id, title: f.label, 'aria-label': f.label, style: { fontFamily: `"${f.id}"` },
+    onpointerdown: (e) => e.preventDefault(), // لا تُغلق لوحة المفاتيح
+    onclick: (e) => { st.font = f.id; for (const b of fonts.children) b.setAttribute('aria-pressed', b === e.currentTarget); paint(); } }, 'خط')));
+  const close = () => { win.remove(); vv?.removeEventListener('resize', place); vv?.removeEventListener('scroll', place); };
+  const ok = btn('check', 'اعتماد', async () => { st.text = ta.value.split('\n').slice(0, 4).join('\n'); if (!st.text.trim()) return close(); close(); await commitText(ed, asset, st); }, { iconOnly: true, size: 22, cls: 'ok', testid: 'text-ok' });
+  const no = btn('close', 'إلغاء', () => close(), { iconOnly: true, size: 22, cls: 'cancel', testid: 'text-cancel' });
+  const win = h('div.text-win', { 'data-testid': 'text-window' }, pv, ta, fonts, h('div.tw-actions', no, h('span.grow'), ok));
+  const paint = () => { pv.textContent = ta.value || ' '; pv.style.fontFamily = `"${st.font}"`; pv.style.color = st.color; pv.style.fontWeight = st.weight; };
+  ta.addEventListener('input', () => {
+    const lines = ta.value.split('\n');
+    if (lines.length > 4) { ta.value = lines.slice(0, 4).join('\n'); }
+    ta.rows = Math.min(4, Math.max(1, ta.value.split('\n').length));
+    paint();
+  });
+  const vv = window.visualViewport;
+  const place = () => { const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; win.style.bottom = kb + 'px'; };
+  vv?.addEventListener('resize', place); vv?.addEventListener('scroll', place);
+  document.body.append(win);
+  ta.rows = Math.min(4, Math.max(1, st.text.split('\n').length));
+  paint(); place();
+  ta.focus(); ta.select?.();
+  return win;
+}
+
 function textDialog(ed, asset) {
   const st = asset ? { ...asset } : { text: 'بسم الله الرحمن الرحيم', font: 'Aref Ruqaa', size: 140, color: '#1d1a25', weight: 400, outline: '#ffffff', outlineWidth: 0 };
+  if (isMobile()) return textWindow(ed, asset, st);
   const ta = h('textarea.text.area', { dir: 'rtl', rows: 3, 'aria-label': 'النص', 'data-testid': 'text-input' }, st.text);
   const fonts = h('div.chips', FONTS.map((f) => h('button.chip', { type: 'button', 'aria-pressed': st.font === f.id, style: { fontFamily: `"${f.id}"` }, onclick: (e) => { st.font = f.id; for (const b of fonts.children) b.setAttribute('aria-pressed', b === e.currentTarget); preview(); } }, f.label)));
   const size = h('input.num', { type: 'number', min: 20, max: 600, value: st.size, 'aria-label': 'الحجم', oninput: () => { st.size = +size.value || 140; preview(); } });

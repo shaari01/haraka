@@ -185,24 +185,7 @@ function renderMotions(ed, el, refresh) {
 
 libraryCreators.unshift({ icon: 'heart', label: 'مجموعتي', testid: 'my-collection', create: (ed) => loadCollection().then(() => openCollection(ed)) });
 
-// «حركاتي» داخل الخصائص: تطبيق بمعاينة، وحفظ حركة العنصر الحالي
-propSections.push((ed, layer) => {
-  const mine = userMotions();
-  const can = hasMotion(layer);
-  if (!mine.length && !can) return null;
-  const sec = h('section.sec', { dataset: { sec: 'mymotion' } }, h('h3', icon('heart', 18), ' حركاتي'));
-  if (mine.length) sec.append(h('div.chips', mine.map((it) => h('button.chip', { type: 'button', dataset: { mymotion: it.id }, onclick: () => {
-    ed.tryChange(it.name, () => applyMotion(ed.layerById(layer.id), it.motion, ed.time, () => uid('')), { group: 'my-motion' });
-  } }, icon('heart', 16), it.name))));
-  if (can) sec.append(btn('heart', 'حفظ حركته في مجموعتي', async () => {
-    const name = await promptBox('اسم الحركة', layer.name + ' — حركة');
-    if (!name) return;
-    await addMotion(name, captureMotion(ed.layerById(layer.id), ed.project));
-    toast('حُفظت في مجموعتي، وتظهر الآن لكل العناصر وكل المشاريع');
-    ed.emit('select');
-  }, { testid: 'save-motion' }));
-  return sec;
-});
+// «حركاتي» حُذفت (التصحيحات الموحدة: لا حركات محفوظة؛ الحركات الجاهزة تبقى في تبويب «جاهزة»)
 
 editorPlugins.push((editor) => {
   const ed = editor.ed;

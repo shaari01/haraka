@@ -60,7 +60,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   import('virtual:pwa-register').then(({ registerSW }) => {
     registerSW({
       immediate: true,
-      onOfflineReady() { toast('لقطة جاهز للعمل بلا إنترنت'); },
+      onOfflineReady() { toast('✓ أوفلاين'); },
       onNeedRefresh() { toast('يوجد تحديث، سيُطبق عند إعادة الفتح'); }
     });
   }).catch(() => {});

@@ -168,6 +168,7 @@ test('اللابتوب: قائمة الزر الأيمن على العنصر و�
 
 test('دليل الأدوات داخل البرنامج: بحث وأقسام وتنزيل PDF وDOCX', async ({ page }, info) => {
   await page.goto('./');
+  if ((page.viewportSize()?.width || 1000) < 600) await page.getByTestId('settings').click(); // الجوال: الدليل داخل الإعدادات
   await page.getByTestId('open-tools-guide').click();
   await expect(page.getByTestId('tools-guide')).toBeVisible();
   expect(await page.getByTestId('guide-sec').count()).toBeGreaterThanOrEqual(7);

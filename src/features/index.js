@@ -13,3 +13,5 @@ import './ppt.js';
 import './frames.js';
 import './adjust.js';
 import './keytools.js';
+import './laqta.js';
+import './ai.js';

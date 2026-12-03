@@ -3,7 +3,7 @@
 import { evalHooks } from './project.js';
 import { uid } from './math.js';
 
-export const FRAME_KEYS = ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'brightness', 'tintAmount'];
+export const FRAME_KEYS = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotation', 'opacity', 'blur', 'brightness', 'tintAmount', 'rotX', 'rotY', 'wrap', 'spin', 'ripple', 'twirl', 'bulge', 'dissolve', 'morph'];
 export const FRAME_DURS = [0, 0.1, 0.2, 0.5, 1, 2];
 export const LOOPS = [['once', 'مرة واحدة'], ['3', '3 مرات'], ['forever', 'بلا نهاية']];
 

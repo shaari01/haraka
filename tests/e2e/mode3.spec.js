@@ -26,7 +26,7 @@ test('نسخ المفاتيح ولصقها وعكسها', async ({ page }) => {
 
 test('كتاب الرسم: قلم وفرشاة ناعمة وممحاة فقط', async ({ page }) => {
   await newProject(page);
-  if (phone(page)) { await page.getByTestId('tab-elements').click(); await page.getByTestId('mt-new-drawing').click(); }
+  if (phone(page)) { await page.getByTestId('tab-draw').click(); await page.getByTestId('mt-new-drawing').click(); }
   else await page.getByTestId('new-drawing').click();
   const modes = await page.locator('.draw-sec [data-brush]').evaluateAll((els) => [...new Set(els.map((e) => e.dataset.brush))]);
   expect(modes).toEqual(['pen', 'soft', 'eraser']);

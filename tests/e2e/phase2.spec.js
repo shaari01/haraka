@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { makePng, newProject, importFile, ed, accept } from './helpers.js';
+import { makePng, newProject, importFile, ed, accept, openExport } from './helpers.js';
 
 async function openProps(page) {
   if ((page.viewportSize()?.width || 1000) < 900 && !(await page.locator('.props.open').count())) await page.getByTestId('m-props').click();
 }
 
 async function exportAs(page, fmt, info) {
-  await page.getByTestId('export').click();
+  await openExport(page);
   await page.getByTestId('export-format').selectOption(fmt);
   await page.locator('select[aria-label="الدقة"]').selectOption('480');
   await page.getByTestId('do-export').click();

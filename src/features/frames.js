@@ -88,7 +88,7 @@ function strip(ed) {
     box.append(th);
     queueThumb(ed, c, starts[i] + 1e-4);
   });
-  box.append(btn('plus', 'إطار جديد', () => actions.add(ed), { iconOnly: true, cls: 'fr-add', testid: 'frame-add', title: 'إطار جديد (ينسخ الحالي)' }));
+  box.append(btn('plus', 'جديد', () => actions.add(ed), { iconOnly: true, cls: 'fr-add', testid: 'frame-add', title: 'إطار جديد (ينسخ الحالي)' }));
   requestAnimationFrame(() => box.querySelector('.fr-th.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }));
   return box;
 }
@@ -155,7 +155,7 @@ function controls(ed) {
       btn('next', 'التالي', () => goFrame(ed, ed.frameIndex + 1), { iconOnly: true, testid: 'frame-next' }),
       h('span.fr-pos', `${ed.frameIndex + 1} / ${p.frameList.length}`)),
     h('div.btn-row',
-      btn('plus', 'إطار جديد', () => actions.add(ed), { testid: 'frame-new' }),
+      btn('plus', 'جديد', () => actions.add(ed), { testid: 'frame-new' }),
       btn('copy', 'تكرار', () => actions.duplicate(ed), { testid: 'frame-dup' }),
       btn('trash', 'حذف', () => actions.remove(ed), { cls: 'danger', testid: 'frame-del' })),
     h('label.field', h('span', 'مدة الإطار'), durSel),
@@ -171,7 +171,7 @@ function controls(ed) {
 function section(ed) {
   const sec = h('section.sec.fr-sec', { dataset: { sec: 'frames' } }, h('h3', icon('film', 18), ' الإطارات'));
   if (!hasFrames(ed.project)) {
-    sec.append(h('p.muted', 'حرّك الطبقات إطارًا بإطار كما في Photoshop، دون نسخ أي طبقة.'), btn('film', 'تفعيل الإطارات', () => enableFrames(ed), { cls: 'primary', testid: 'frames-enable' }));
+    sec.append(h('p.muted', 'حرّك الطبقات إطارًا بإطار كما في Photoshop، دون نسخ أي طبقة.'), btn('film', 'تفعيل', () => enableFrames(ed), { cls: 'primary', testid: 'frames-enable' }));
     return sec;
   }
   sec.append(strip(ed), controls(ed));
@@ -220,14 +220,14 @@ editorPlugins.push((editor) => {
 tabPanels.push({ tab: 'frames', el: (sh) => (hasFrames(sh.ed.project) ? strip(sh.ed) : null) });
 const T = (id, ic, label, run, extra = {}) => ({ tab: 'frames', id, icon: ic, label, when: (sh) => (id === 'frames-enable') !== hasFrames(sh.ed.project), run: (sh) => run(sh.ed, sh), ...extra });
 tabTools.push(
-  T('frames-enable', 'film', 'تفعيل الإطارات', (ed) => enableFrames(ed)),
-  T('frame-new', 'plus', 'إطار جديد', (ed) => actions.add(ed)),
-  T('frame-dup', 'copy', 'تكرار', (ed) => actions.duplicate(ed)),
+  T('frames-enable', 'film', 'تفعيل', (ed) => enableFrames(ed)),
+  T('frame-new', 'plus', 'جديد', (ed) => actions.add(ed)),
+  T('frame-dup', 'copy', 'نسخ', (ed) => actions.duplicate(ed)),
   T('frame-del', 'trash', 'حذف', (ed) => actions.remove(ed)),
-  T('frame-dur', 'timeline', 'المدة', (ed, sh) => menu(sh.tools.querySelector('[data-testid=mt-frame-dur]'), [...FRAME_DURS.map((d) => ({ label: durLabel(d), testid: 'fdur-' + d, onClick: () => actions.setDur(ed, d) })), { label: 'مخصص…', onClick: () => actions.customDur(ed) }])),
-  T('frame-visible', 'eye', 'ظهور الطبقة', (ed) => actions.toggleVisible(ed)),
-  T('frame-tween', 'film', 'إطارات وسيطة', (ed) => tweenDialog(ed)),
-  T('frame-propagate', 'layers', 'نشر للكل', (ed) => actions.propagate(ed, !ed.layer)),
-  T('frame-onion', 'onion', 'قشرة البصل', (ed, sh) => { actions.onion(ed); sh.renderTools(); }, { isActive: (sh) => !!sh.ed.onion }),
-  T('frame-loop', 'loop', 'التكرار', (ed, sh) => menu(sh.tools.querySelector('[data-testid=mt-frame-loop]'), LOOPS.map(([v, lab]) => ({ label: lab, testid: 'floop-' + v, onClick: () => actions.setLoop(ed, v) }))))
+  T('frame-dur', 'timeline', 'مدة', (ed, sh) => menu(sh.tools.querySelector('[data-testid=mt-frame-dur]'), [...FRAME_DURS.map((d) => ({ label: durLabel(d), testid: 'fdur-' + d, onClick: () => actions.setDur(ed, d) })), { label: 'مخصص…', onClick: () => actions.customDur(ed) }])),
+  T('frame-visible', 'eye', 'ظهور', (ed) => actions.toggleVisible(ed)),
+  T('frame-tween', 'film', 'وسيطة', (ed) => tweenDialog(ed)),
+  T('frame-propagate', 'layers', 'نشر', (ed) => actions.propagate(ed, !ed.layer)),
+  T('frame-onion', 'onion', 'بصل', (ed, sh) => { actions.onion(ed); sh.renderTools(); }, { isActive: (sh) => !!sh.ed.onion }),
+  T('frame-loop', 'loop', 'تكرار', (ed, sh) => menu(sh.tools.querySelector('[data-testid=mt-frame-loop]'), LOOPS.map(([v, lab]) => ({ label: lab, testid: 'floop-' + v, onClick: () => actions.setLoop(ed, v) }))))
 );

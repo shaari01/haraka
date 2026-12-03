@@ -1,5 +1,5 @@
 // الوضع 1: واجهة الحركات الجاهزة كما في PowerPoint: إضافة حركة بمعاينة ✓/✕، وجزء الحركات، ونسخ الحركة، والمعاينة، والتسجيل
-import { h, btn, clear, toast } from '../ui/dom.js';
+import { h, btn, clear, toast, menu } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { propSections, sceneSections } from '../ui/props.js';
 import { laneDecorators } from '../ui/timeline.js';
@@ -7,7 +7,8 @@ import { stageTools } from '../ui/stage.js';
 import { toolbarTools } from '../ui/editor.js';
 import { openExportDialog } from '../ui/exportDialog.js';
 import { tabTools } from '../ui/mobile.js';
-import { KINDS, EFFECTS, effectDef, effectLabel, createAnim, schedule, animsEnd } from '../core/pptanim.js';
+import { KINDS, EFFECTS, effectDef, effectLabel, createAnim, schedule, animsEnd, animState, applyClip, buildChain } from '../core/pptanim.js';
+const clipMod = { applyClip };
 import { getLayer, evalLayer } from '../core/project.js';
 import { uid } from '../core/math.js';
 
@@ -51,32 +52,100 @@ function startPainter(ed, layer) {
 }
 
 // ——— اختيار حركة جديدة (معاينة قبل الاعتماد) ———
+// كل حركة أيقونة صغيرة متحركة بلا اسم (الاسم بكلمة عند الضغط المطوّل)، ولون إطارها يميّز مجموعتها.
 function picker(ed, layer) {
   const box = h('div.ppt-picker');
-  const kinds = h('div.seg.ppt-kinds', { role: 'group', 'aria-label': 'نوع الحركة' });
-  const grid = h('div.chips.ppt-effects');
+  const kinds = h('div.ppt-kinds', { role: 'group', 'aria-label': 'النوع' });
+  const grid = h('div.ppt-effects');
   const draw = () => {
     clear(kinds); clear(grid);
     for (const [k, d] of Object.entries(KINDS)) {
-      kinds.append(h('button', { type: 'button', 'aria-pressed': pickKind === k, dataset: { kind: k }, style: { '--kc': d.color }, onclick: () => { pickKind = k; draw(); } }, h('i.kdot'), d.label));
+      const b = h('button.ppt-kind', { type: 'button', 'aria-pressed': pickKind === k, 'aria-label': d.label, title: d.label, dataset: { kind: k }, style: { '--kc': d.color }, onclick: () => { pickKind = k; draw(); } });
+      b.append(animIcon(k, EFFECTS[k][Math.min(2, EFFECTS[k].length - 1)].id, 20));
+      kinds.append(b);
     }
     for (const e of EFFECTS[pickKind]) {
-      grid.append(h('button.chip', { type: 'button', dataset: { effect: e.id }, style: { '--kc': KINDS[pickKind].color }, onclick: () => {
+      const b = h('button.ppt-fx', { type: 'button', dataset: { effect: e.id }, 'aria-label': e.label, title: e.label, style: { '--kc': KINDS[pickKind].color }, onclick: () => {
         if (e.id === 'custom') {
           pendingPath = { layerId: layer.id };
           ed.tool = 'animpath'; ed.emit('tool'); ed.editor?.stage.invalidate();
-          toast('ارسم مسار الحركة على المشهد بإصبعك أو بالفأرة', 'info', 4000);
+          toast('ارسم المسار', 'info', 3000);
           return;
         }
         const k = pickKind;
-        ed.tryChange(e.label, (E) => addAnim(E, layer.id, k, e.id), { group: 'pptadd' });
-      } }, h('i.kdot'), e.label));
+        const go = (target) => ed.tryChange(e.label, (E) => { const a = addAnim(E, layer.id, k, e.id, target ? { target } : undefined); if (target) { const t = E.layerById(target); if (t) t.hidden = true; } return a; }, { group: 'pptadd' });
+        if (!e.target) return go();
+        const others = ed.project.layers.filter((x) => x.id !== layer.id && !x.isCamera);
+        if (!others.length) return toast('أضف عنصرًا ثانيًا');
+        if (others.length === 1) return go(others[0].id);
+        menu(b, others.slice().reverse().map((x) => ({ icon: 'morph', label: x.name, testid: 'morph-to', onClick: () => go(x.id) })));
+      } });
+      b.append(animIcon(pickKind, e.id, 22));
+      grid.append(b);
     }
   };
   draw();
-  box.append(kinds, grid, h('p.muted', 'اضغط حركة لتراها تعمل، ثم ✓ لاعتمادها أو ✕ لإلغائها.'));
+  box.append(kinds, grid);
   return box;
 }
+
+// أيقونات متحركة: مربع صغير يؤدي الحركة في حلقة
+const icons = new Set();
+let iconRaf = 0;
+function animIcon(kind, effect, size) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const c = h('canvas.anim-ico', { width: Math.round(size * dpr), height: Math.round(size * dpr), 'aria-hidden': 'true', style: { width: size + 'px', height: size + 'px' } });
+  c._a = { kind, effect, size, dpr };
+  icons.add(c);
+  if (!iconRaf) iconRaf = requestAnimationFrame(tickIcons);
+  return c;
+}
+function tickIcons(now) {
+  iconRaf = 0;
+  for (const c of icons) {
+    if (!c.isConnected) { icons.delete(c); continue; }
+    drawIcon(c, now / 1000);
+  }
+  if (icons.size) iconRaf = requestAnimationFrame(tickIcons);
+}
+function drawIcon(c, t) {
+  const { kind, effect, size, dpr } = c._a;
+  const g = c.getContext('2d');
+  const W = size, S = W * 0.42;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, W);
+  const per = 1.6, p = (t % per) / per;
+  const proj = { width: W, height: W, duration: 10, anims: [{ id: 'i', layerId: 'L', kind, effect, start: 'after', dur: 1, delay: 0, dir: null, repeat: 1, color: '#e63946', amount: 1.5, target: kind === 'shatter' && effect === 'morph' ? 'T' : null }] };
+  const m = [1, 0, 0, 1, (W - S) / 2, (W - S) / 2];
+  const st = animState(proj, { id: 'L' }, Math.min(1, p * 1.25), m, S, S);
+  if (!st) return;
+  const col = getComputedStyle(c).color || '#ddd';
+  g.globalAlpha = Math.max(0, Math.min(1, st.alpha));
+  g.setTransform(...mul([dpr, 0, 0, dpr, 0, 0], st.m));
+  const P = st.p3 || {};
+  g.fillStyle = col;
+  g.strokeStyle = col;
+  if (P.dissolve != null && P.dissolve > 0.02) {
+    // تفكك مبسّط: مربعات صغيرة تتطاير
+    const d = P.dissolve;
+    for (let i = 0; i < 16; i++) { const x = (i % 4) * S / 4, y = Math.floor(i / 4) * S / 4; const r = Math.sin(i * 12.9898) * 43758.5453 % 1; g.globalAlpha = Math.max(0, 1 - d); g.fillRect(x + (x - S / 2) * d * (1 + Math.abs(r)), y + (y - S / 2) * d * (1 + Math.abs(r)) + d * d * S * 0.5, S / 4 - 0.5, S / 4 - 0.5); }
+    return;
+  }
+  if (P.morph) { const k = P.morph; g.beginPath(); g.roundRect?.(0, 0, S, S, S / 2 * k) ?? g.rect(0, 0, S, S); g.fill(); return; }
+  let sx = 1, sy = 1;
+  if (P.wrap) sx = Math.abs(Math.cos((P.spin || 0) * Math.PI / 180)) * 0.7 + 0.3;
+  if (P.rotY) sx *= Math.abs(Math.cos(P.rotY * Math.PI / 180));
+  if (P.rotX) sy *= Math.abs(Math.cos(P.rotX * Math.PI / 180));
+  if (P.bulge) { sx *= 1 + P.bulge * 0.3; sy *= 1 + P.bulge * 0.3; }
+  g.translate(S / 2, S / 2); g.scale(sx, sy);
+  if (P.twirl) g.rotate(P.twirl * Math.PI / 360);
+  g.translate(-S / 2, -S / 2);
+  if (st.clip) { const { applyClip } = clipMod; applyClip(g, st.clip, S, S); }
+  if (P.wrap && effect !== 'cyl') { g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); g.fill(); }
+  else if (P.ripple) { g.beginPath(); for (let x = 0; x <= S; x += 1) g.lineTo(x, S * 0.2 + Math.sin(x / S * 12 + t * 8) * P.ripple * 3); g.lineTo(S, S); g.lineTo(0, S); g.fill(); }
+  else g.fillRect(0, 0, S, S);
+}
+const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
 
 // ——— جزء الحركات ———
 function pane(ed, onlyLayerId) {
@@ -237,15 +306,30 @@ laneDecorators.push((lane, layer, tl) => {
   }
 });
 
-// أدوات تبويب «حركات جاهزة» على الجوال
+// أدوات تبويب «جاهزة» على الجوال (كلمة واحدة لكل أداة)
 const isoTool = (id, ic, label, secs, layer) => ({ tab: 'presets', id, icon: ic, label, iso: { secs, layer } });
 tabTools.push(
-  isoTool('anim-add', 'plus', 'إضافة حركة', ['anims-add']),
-  isoTool('anim-pane', 'layers', 'جزء الحركات', ['anims'], 'any'),
-  { tab: 'presets', id: 'anim-painter', icon: 'copy', label: 'نسخ الحركة', run: (sh) => { const l = sh.ed.layer; if (!l) return toast('اختر طبقة أولًا'); startPainter(sh.ed, l); } },
-  { tab: 'presets', id: 'ppt-preview', icon: 'play', label: 'معاينة', run: (sh) => previewFrom(sh.ed, 0) },
-  { tab: 'presets', id: 'ppt-record', icon: 'record', label: 'تسجيل', run: (sh) => record(sh.ed) }
+  isoTool('anim-add', 'plus', 'إضافة', ['anims-add']),
+  isoTool('anim-pane', 'list', 'قائمة', ['anims'], 'any'),
+  { tab: 'presets', id: 'anim-chain', icon: 'chain', label: 'سلسلة', run: (sh) => chain(sh.ed) },
+  { tab: 'presets', id: 'anim-painter', icon: 'copy', label: 'نسخ', run: (sh) => { const l = sh.ed.layer; if (!l) return toast('اختر طبقة'); startPainter(sh.ed, l); } },
+  { tab: 'presets', id: 'ppt-preview', icon: 'play', label: 'معاينة', run: (sh) => previewFrom(sh.ed, 0) }
 );
+
+/** سلسلة بلمسة على عنصر واحد: دخول من الزاوية ← ثبات ← تحوّل (إن وُجد عنصر ثانٍ) ← انفجار */
+export function chain(ed) {
+  const l = ed.layer;
+  if (!l) return toast('اختر طبقة');
+  const other = ed.project.layers.find((x) => x.id !== l.id && !x.isCamera && x.id === l.morphTo) || null;
+  ed.tryChange('سلسلة', (E) => {
+    const p = E.project;
+    p.anims = (p.anims || []).filter((a) => a.layerId !== l.id);
+    for (const a of buildChain(l.id, { target: other?.id || null })) p.anims.push(a);
+    const end = animsEnd(p);
+    if (end > p.duration) p.duration = Math.ceil((end + 0.5) * 2) / 2;
+    E.setTime(0, { snap: false });
+  }, { group: 'chain' });
+}
 
 export { evalLayer };
 

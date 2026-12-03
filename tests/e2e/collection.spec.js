@@ -72,42 +72,29 @@ test('مجموعتي: ملصقات وGIF وخطوط وحركات، إضافة و
   await expect(page.locator('.col-row.off')).toHaveCount(1);
   await closeModal(page);
   await page.getByTestId('new-text').click();
-  await expect(page.locator('.modal button.chip', { hasText: 'خطي' })).toHaveCount(1);
-  await expect(page.locator('.modal button.chip', { hasText: 'أميري' })).toHaveCount(0);
-  expect(await page.evaluate(() => document.fonts.check('40px "خطي"', 'بسم'))).toBe(true);
-  await closeModal(page);
+  if ((page.viewportSize()?.width || 1000) < 600) {
+    // الجوال: نافذة النص فوق لوحة المفاتيح
+    await expect(page.locator('.text-win .tw-font[aria-label="خطي"]')).toHaveCount(1);
+    await expect(page.locator('.text-win .tw-font[aria-label="أميري"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.fonts.check('40px "خطي"', 'بسم'))).toBe(true);
+    await page.getByTestId('text-cancel').click();
+  } else {
+    await expect(page.locator('.modal button.chip', { hasText: 'خطي' })).toHaveCount(1);
+    await expect(page.locator('.modal button.chip', { hasText: 'أميري' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.fonts.check('40px "خطي"', 'بسم'))).toBe(true);
+    await closeModal(page);
+  }
 
-  // ——— حفظ حركة وتطبيقها على عنصر آخر ———
+  // ——— «حركاتي» حُذفت (التصحيحات الموحدة)؛ إخفاء حركة جاهزة ما زال ممكنًا ———
   await importFile(page, { name: 'نجمة.png', mimeType: 'image/png', buffer: await makePng(page) });
-  await openProps(page);
-  await page.locator('[data-preset="slideUp"]').click(); await accept(page);
-  await page.getByTestId('save-motion').click();
-  await page.locator('.modal input.text').fill('صعودي');
-  await page.getByTestId('prompt-ok').click();
-  await expect(page.locator('[data-mymotion]')).toHaveCount(1);
-  await closePanels(page);
-  // العنصر الأول (GIF) بلا حركة: نطبق عليه «صعودي» بمعاينة ثم ✓
-  await ed(page, (e) => { e.select(e.project.layers[0].id); e.setTime(1); });
-  await openProps(page);
-  await page.locator('[data-mymotion]').click();
-  await expect(page.getByTestId('trial-bar')).toBeVisible();
-  await accept(page);
-  const ys = await ed(page, (e) => e.project.layers[0].tracks.y.map((k) => [k.t, Math.round(k.v)]));
-  expect(ys[0][0]).toBe(1);
-  expect(ys.at(-1)[1]).toBe(await ed(page, (e) => Math.round(e.project.layers[0].props.y)));
-
-  // ——— إخفاء حركة جاهزة، وحذف حركتي ———
+  await expect(page.getByTestId('save-motion')).toHaveCount(0);
   await closePanels(page);
   await openCollection(page, 'motions');
   await page.locator('.col-row', { hasText: 'ظهور تدريجي' }).getByTestId('col-eye').click();
-  await page.getByTestId('col-motion').getByTestId('col-del').click();
-  await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('col-motion')).toHaveCount(0);
   await closeModal(page);
   await closePanels(page);
   await openProps(page);
   await expect(page.locator('[data-preset="fadeIn"]')).toHaveCount(0);
-  await expect(page.locator('[data-mymotion]')).toHaveCount(0);
 
   // ——— «حفظ في مجموعتي» من قائمة عنصر، والبقاء بعد إعادة التحميل ———
   await closePanels(page);

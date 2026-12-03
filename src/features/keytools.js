@@ -61,9 +61,9 @@ propSections.push((ed, layer) => h('section.sec', { dataset: { sec: 'keytools' }
     btn('loop', 'عكس المفاتيح', () => reverseKeys(ed), { testid: 'keys-reverse' }))));
 
 tabTools.push(
-  { tab: 'keys', id: 'keys-copy', icon: 'copy', label: 'نسخ المفاتيح', run: (sh) => copyKeys(sh.ed) },
-  { tab: 'keys', id: 'keys-paste', icon: 'import', label: 'لصق المفاتيح', run: (sh) => pasteKeys(sh.ed) },
-  { tab: 'keys', id: 'keys-reverse', icon: 'loop', label: 'عكس المفاتيح', run: (sh) => reverseKeys(sh.ed) }
+  { tab: 'keys', id: 'keys-copy', icon: 'copy', label: 'نسخ', run: (sh) => copyKeys(sh.ed) },
+  { tab: 'keys', id: 'keys-paste', icon: 'paste', label: 'لصق', run: (sh) => pasteKeys(sh.ed) },
+  { tab: 'keys', id: 'keys-reverse', icon: 'loop', label: 'عكس', run: (sh) => reverseKeys(sh.ed) }
 );
 
 // اختصارات: Ctrl+C / Ctrl+V للمفاتيح حين لا يكون التركيز في حقل

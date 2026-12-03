@@ -34,3 +34,4 @@ export const isMobile = () => uiMode() === 'mobile';
 
 apply();
 window.addEventListener('resize', apply);
+export const isLaptop = () => uiMode() === 'laptop';

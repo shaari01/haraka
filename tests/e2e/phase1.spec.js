@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { makePng, newProject, importFile, ed, openLibrary, closePanels } from './helpers.js';
+import { makePng, newProject, importFile, ed, openLibrary, closePanels, tid, openExport } from './helpers.js';
 
 test('المرحلة 1: مكتبة، ونسخ مرتبطة، ومفاتيح، وتصدير MP4', async ({ page }, info) => {
   const errors = [];
@@ -26,9 +26,9 @@ test('المرحلة 1: مكتبة، ونسخ مرتبطة، ومفاتيح، و
   expect(counts).toEqual({ layers: 2, assets: 1, same: true });
 
   // تراجع وإعادة
-  await page.getByTestId('undo').click();
+  await page.getByTestId(tid(page, 'undo', 'm-undo')).click();
   expect(await ed(page, (e) => e.project.layers.length)).toBe(1);
-  await page.getByTestId('redo').click();
+  await page.getByTestId(tid(page, 'redo', 'm-redo')).click();
   expect(await ed(page, (e) => e.project.layers.length)).toBe(2);
 
   // سحب العنصر على المشهد يحركه
@@ -49,7 +49,7 @@ test('المرحلة 1: مكتبة، ونسخ مرتبطة، ومفاتيح، و
   const supported = await page.evaluate(() => typeof VideoEncoder !== 'undefined');
   expect(supported).toBe(true);
   await ed(page, (e) => { e.project.duration = 2; e.commit(); });
-  await page.getByTestId('export').click();
+  await openExport(page);
   await page.getByTestId('export-format').selectOption('mp4');
   await page.locator('select[aria-label="الدقة"]').selectOption('480');
   await page.getByTestId('do-export').click();
@@ -75,7 +75,7 @@ test('الحفظ التلقائي: المشروع يبقى بعد إعادة ا�
   await page.reload();
   await page.getByTestId('editor').waitFor();
   expect(await ed(page, (e) => [e.project.name, e.project.layers.length, e.project.height])).toEqual(['اختبار الحفظ', 1, 1920]);
-  await page.getByTestId('back').click();
+  if (tid(page, 0, 1)) { await page.getByTestId('m-home').click(); await page.getByTestId('hm-quit').click(); } else await page.getByTestId('back').click();
   await expect(page.getByTestId('project-card').first()).toContainText('اختبار الحفظ');
 });
 

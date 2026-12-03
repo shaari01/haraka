@@ -44,7 +44,7 @@ export class PropsPanel {
 
     const sec = h('section.sec', { dataset: { sec: 'transform' } }, h('h3', 'الحركة والشكل'));
     const more = h('details.more', h('summary', 'الميل والضبابية والسطوع واللون'));
-    for (const k of visibleProps) { const g = PROPS[k].group; if (g === 'adjust' || g === 'fx') continue; (g === 'look' ? more : sec).append(this.propRow(l, k)); }
+    for (const k of visibleProps) { const g = PROPS[k].group; if (g === 'adjust' || g === 'fx' || g === 'shape' || g === 'd3' || g === 'warp' || g === 'break') continue; (g === 'look' ? more : sec).append(this.propRow(l, k)); }
     if (more.children.length > 1) {
       if (visibleProps.some((k) => PROPS[k].group === 'look' && l.tracks[k]?.length)) more.open = true;
       sec.append(more);
