@@ -1,5 +1,6 @@
 // المرحلة 3: مسار الحركة المرسوم، والتسجيل الحي، والربط (Parenting)، والعنصر المركّب
 import { h, btn, toast, promptBox } from '../ui/dom.js';
+import { timeStrip, objRange, animRange } from '../ui/timestrip.js';
 import { icon } from '../ui/icons.js';
 import { stageTools, overlays } from '../ui/stage.js';
 import { toolbarTools, editorPlugins, playbackHooks } from '../ui/editor.js';
@@ -193,15 +194,11 @@ propSections.push((ed, layer) => {
     if (p) sec.append(btn('check', 'إعادة تفعيل المسار السابق', () => { p.enabled = true; ed.commit(); ed.emit('select'); }));
     return sec;
   }
-  const num = (label, key) => {
-    const i = h('input.num', { type: 'number', step: 0.1, min: 0, max: ed.project.duration, value: p[key], 'aria-label': label, onchange: () => { const v = parseFloat(i.value); if (!isNaN(v)) { p[key] = Math.max(0, Math.min(ed.project.duration, v)); ed.commit(); } } });
-    return h('label.field', h('span', label), i);
-  };
   const orient = h('input', { type: 'checkbox', checked: !!p.orient, 'data-testid': 'path-orient', onchange: () => { p.orient = orient.checked; ed.commit(); } });
   const ease = h('select', { 'aria-label': 'منحنى السرعة على المسار', onchange: () => { p.ease = ease.value; ed.commit(); } },
     Object.entries(EASES).map(([id, e]) => h('option', { value: id, selected: p.ease === id }, e.label)));
   sec.append(
-    h('div.mod-ctl', num('يبدأ عند (ث)', 'start'), num('ينتهي عند (ث)', 'end')),
+    timeStrip(ed, { target: () => objRange(p, { endKey: 'end', color: '#4cc9f0' }), testid: 'path-range' }).el,
     h('label.field', h('span', 'منحنى السرعة'), ease),
     h('label.field.row', orient, h('span', 'اتجه مع المسار')),
     h('div.btn-grid',

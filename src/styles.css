@@ -687,7 +687,7 @@ html.ui-mobile .m-top .btn, .m-multibar .btn, .lens-pop .btn { width: 36px; min-
 .mb-count { font-size: 12px; color: var(--accent); min-width: 18px; text-align: center; }
 /* صفحة العزل: شريط الأوامر وشريط رفيع واحد، والمساحة كلها ≤ 20% من الطول */
 html.ui-mobile .editor.isolating .m-top { display: flex; }
-html.ui-mobile .editor.isolating .iso-sheet { max-height: 20dvh; overflow: hidden; border-radius: 0; padding: 0 0 env(safe-area-inset-bottom); }
+html.ui-mobile .editor.isolating .iso-sheet { height: 130px; max-height: 20dvh; overflow: hidden; border-radius: 0; padding: 0 0 env(safe-area-inset-bottom); }
 .iso-dim { padding: 2px 10px 0; gap: 6px; }
 .iso-dim .ic { width: 18px; height: 18px; color: var(--muted); }
 .iso-ctl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -773,3 +773,25 @@ html.ui-mobile .brand img { width: 32px; height: 32px; }
 html.ui-mobile .m-top { direction: ltr; }
 html.ui-mobile .timeline [data-testid="play"] { display: none; }
 html.ui-mobile .projects .empty { display: none; }
+
+/* ===== شريط الزمن «من، إلى» (بدل عدادات البدء والنهاية) ===== */
+.tstrip { position: relative; padding: 15px 12px 6px; user-select: none; -webkit-user-select: none; touch-action: none; direction: ltr; }
+.tstrip .ts-time { position: absolute; top: 0; left: 12px; right: 12px; font-size: 10px; line-height: 14px; color: var(--muted, #9a9a9a); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
+.tstrip .ts-track { position: relative; height: 26px; border-radius: 6px; background: #1d1d1d; }
+.tstrip.film .ts-track { height: 32px; }
+.tstrip .ts-film { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; opacity: .85; pointer-events: none; }
+.tstrip .ts-others { position: absolute; inset: 0; pointer-events: none; }
+.tstrip .ts-others i { position: absolute; height: 3px; border-radius: 2px; background: rgba(255,255,255,.45); }
+.tstrip .ts-range { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-top: 2px solid var(--c); border-bottom: 2px solid var(--c); background: color-mix(in srgb, var(--c) 28%, transparent); }
+.tstrip .ts-range.move { cursor: grab; }
+.tstrip .ts-h { position: absolute; top: -2px; bottom: -2px; width: 12px; background: var(--c); cursor: ew-resize; touch-action: none; }
+.tstrip .ts-h::before { content: ''; position: absolute; inset: -6px -10px; }
+.tstrip .ts-h::after { content: ''; position: absolute; top: 30%; bottom: 30%; left: 5px; width: 2px; border-radius: 1px; background: rgba(0,0,0,.55); }
+.tstrip .ts-h.s { left: -12px; border-radius: 6px 0 0 6px; }
+.tstrip .ts-h.e { right: -12px; border-radius: 0 6px 6px 0; }
+.tstrip .ts-head { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; box-shadow: 0 0 3px #000; pointer-events: none; }
+[data-testid=page-strip] { display: none; }
+html.ui-mobile .editor.isolating [data-testid=page-strip] { display: block; flex: none; height: 54px; box-sizing: border-box; background: var(--bg); border-top: 1px solid var(--line); }
+html.ui-mobile .iso-sheet .tstrip { display: none; }
+.stk-grid { display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; align-items: center; }
+.stk-grid .btn, .stk-grid .stk { flex: none; width: 40px; height: 40px; min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: #222 center / contain no-repeat; padding: 0; color: var(--text); display: inline-flex; align-items: center; justify-content: center; }

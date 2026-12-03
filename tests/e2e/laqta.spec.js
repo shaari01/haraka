@@ -115,12 +115,59 @@ test.describe('الجوال 360×800', () => {
     await page.getByTestId('iso-ok').click();
     // نافذة النص فوق لوحة المفاتيح: حتى 4 أسطر
     await page.getByTestId('tab-elements').click();
-    await page.getByTestId('mt-new-text').click();
+    await page.getByTestId('mt-text').click();
+    await page.getByTestId('cmd-new').click();
     await expect(page.getByTestId('text-window')).toBeVisible();
     await page.getByTestId('text-input').fill('١\n٢\n٣\n٤\n٥');
     await expect(page.getByTestId('text-input')).toHaveValue('١\n٢\n٣\n٤');
     await page.getByTestId('text-ok').click();
     await expect.poll(() => ed(page, (e) => e.project.assets.some((a) => a.type === 'text' && a.text === '١\n٢\n٣\n٤'))).toBe(true);
+    await page.getByTestId('iso-ok').click();
+  });
+
+  test('مساحة عمل ثابتة، وصفحات النص والملصق والمؤثرات، والزمن «من، إلى» بالمقبضين', async ({ page }) => {
+    await newProject(page);
+    await importFile(page, { name: 'أ.png', mimeType: 'image/png', buffer: await makePng(page, { color: '#e63946', shape: 'rect' }) });
+    const stageH = () => page.evaluate(() => Math.round(document.querySelector('.workspace').getBoundingClientRect().height));
+    const H0 = await stageH();
+    for (const tab of ['elements', 'presets', 'frames', 'keys', 'draw', 'shape', 'magic', 'adjust', 'fx', 'scene']) {
+      await page.getByTestId('tab-' + tab).click();
+      expect(await stageH(), tab).toBe(H0);
+    }
+    // صفحة النص: نص جديد عند المؤشر لمدة ثانيتين، والمشهد كاملًا في الشريط
+    await page.getByTestId('tab-elements').click();
+    await page.getByTestId('mt-text').click();
+    expect(await stageH()).toBe(H0);
+    await expect(page.getByTestId('page-strip')).toBeVisible();
+    await ed(page, (e) => e.setTime(1));
+    await page.getByTestId('cmd-new').click();
+    await page.getByTestId('text-input').fill('نص');
+    await page.getByTestId('text-ok').click();
+    await expect.poll(() => ed(page, (e) => e.layer && [e.layer.start, e.layer.end])).toEqual([1, 3]);
+    // سحب «من» إلى اليسار و«إلى» إلى اليمين
+    const drag = async (id, dx) => { const b = await page.getByTestId(id).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2, { steps: 4 }); await page.mouse.up(); };
+    await drag('page-strip-start', -40);
+    await drag('page-strip-end', 40);
+    const [s, e2] = await ed(page, (e) => [e.layer.start, e.layer.end ?? e.project.duration]);
+    expect(s).toBeLessThan(1); expect(e2).toBeGreaterThan(3);
+    // لا عدادات للبدء والنهاية في أي مكان
+    expect(await page.locator('input[type=number][aria-label*="يبدأ"], input[type=number][aria-label*="بداية"], input[type=number][aria-label*="المدة (ث)"]').count()).toBe(0);
+    await page.getByTestId('iso-ok').click();
+    // صفحة الملصق: يضاف عند المؤشر
+    await ed(page, (e) => e.setTime(2));
+    await page.getByTestId('mt-sticker').click();
+    expect(await stageH()).toBe(H0);
+    await page.getByTestId('sticker-item').first().click();
+    await expect.poll(() => ed(page, (e) => e.layer.start)).toBe(2);
+    await page.getByTestId('iso-ok').click();
+    // صفحة المؤثرات: أيقونات وشريط واحد
+    await page.getByTestId('tab-fx').click();
+    await page.getByTestId('mt-effects').click();
+    expect(await stageH()).toBe(H0);
+    await page.getByTestId('cmd-fx-shadow').click();
+    await page.evaluate(() => { const r = document.querySelector('[data-testid=cmd-slider]'); r.value = 70; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(await ed(page, (e) => e.layer.props.shadowOpacity)).toBeCloseTo(0.7);
+    await page.getByTestId('iso-ok').click();
   });
 });
 

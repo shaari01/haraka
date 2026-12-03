@@ -1,5 +1,6 @@
 // المرحلة 6 (ج): الصوت — شكل موجي على الخط الزمني، وتشغيل متزامن، وعلامات الإيقاع التي تلتصق بها المفاتيح
 import { h, btn, toast } from '../ui/dom.js';
+import { timeStrip, objRange, animRange } from '../ui/timestrip.js';
 import { icon } from '../ui/icons.js';
 import { timelineExtras } from '../ui/timeline.js';
 import { editorPlugins, playbackHooks } from '../ui/editor.js';
@@ -9,6 +10,7 @@ import { getBlob } from '../storage/db.js';
 
 let actx = null;
 const buffers = new Map(); // assetId -> AudioBuffer
+const audioLen = (ed) => buffers.get(ed.project.audio?.assetId)?.duration || 0;
 const peaksCache = new Map();
 function audioCtx() { return (actx ||= new (window.AudioContext || window.webkitAudioContext)()); }
 
@@ -135,9 +137,10 @@ sceneSections.push((ed) => {
     sec.append(h('p.muted', 'استورد موسيقى أو مؤثرًا من المكتبة (MP3 أو WAV أو M4A) فيظهر شكله الموجي على الخط الزمني.'));
   } else {
     const a = getAsset(p, p.audio.assetId);
-    const off = h('input.num', { type: 'number', step: 0.1, value: p.audio.offset || 0, 'aria-label': 'بداية الصوت', onchange: () => { p.audio.offset = parseFloat(off.value) || 0; ed.commit(); } });
+    const audioRange = () => { const au = ed.project.audio; if (!au) return null; const s = Math.max(0, au.offset || 0); return { color: '#2a9d8f', move: true, s, e: Math.min(ed.project.duration, s + (audioLen(ed) || ed.project.duration)), set(ns) { au.offset = Math.round(ns * 1000) / 1000; } }; };
+    const off = timeStrip(ed, { target: audioRange, testid: 'audio-range' }).el;
     const vol = h('input.slider', { type: 'range', min: 0, max: 100, value: Math.round((p.audio.volume ?? 1) * 100), 'aria-label': 'مستوى الصوت', onchange: () => { p.audio.volume = vol.value / 100; ed.commit(); } });
-    sec.append(h('p', '♪ ', a?.name || ''), h('label.field', h('span', 'يبدأ عند (ث)'), off), h('label.field', h('span', 'مستوى الصوت'), vol),
+    sec.append(h('p', '♪ ', a?.name || ''), off, h('label.field', h('span', 'مستوى الصوت'), vol),
       btn('trash', 'إزالة الصوت', () => { delete p.audio; ed.commit(); ed.emit('select'); }, { cls: 'danger' }));
   }
   sec.append(h('p.muted', `علامات الإيقاع: ${(p.markers || []).length}. شغّل وانقر زر الطبل (أو المفتاح B) مع الضربات؛ المفاتيح تلتصق بالعلامات عند سحبها.`));

@@ -8,6 +8,7 @@ async function open(page, id) {
     if (await page.getByTestId('iso-bar').isVisible()) await page.getByTestId('iso-ok').click();
     await page.getByTestId(['effects', 'fx'].includes(id) ? 'tab-fx' : 'tab-adjust').click();
     await page.getByTestId('mt-' + id).click();
+    if (id === 'effects') await page.getByTestId('cmd-fxmore').click();
   }
 }
 /** متوسط لون البكسلات المرسومة */

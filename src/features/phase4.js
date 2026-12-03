@@ -6,6 +6,7 @@ import '@fontsource/reem-kufi/arabic-700.css';
 import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/aref-ruqaa/arabic-700.css';
 import { h, btn, modal, toast } from '../ui/dom.js';
+import { timeStrip, objRange, animRange } from '../ui/timestrip.js';
 import { icon } from '../ui/icons.js';
 import { libraryCreators } from '../ui/library.js';
 import { propSections } from '../ui/props.js';
@@ -509,14 +510,13 @@ propSections.splice(1, 0, (ed, layer) => {
     const i = h('input.num', { type: 'number', step, min, value: obj[key] ?? '', 'aria-label': label, onchange: () => { const v = parseFloat(i.value); if (!isNaN(v)) { obj[key] = Math.max(min, v); ed.commit(); } } });
     return h('label.field', h('span', label), i);
   };
-  const startHere = (obj) => btn('first', 'ابدأ من المؤشر', () => { obj.start = Math.round(ed.time * 1000) / 1000; commit(); });
 
   // الكتابة الحية
   sec.append(toggle('write', 'الكتابة الحية', { mode: 'pen', dur: 2, anim: 'rise', ease: 'easeInOut' }, 'fx-write'));
   if (fx.write?.on) {
     const wr = fx.write;
     const modes = h('div.seg', [['pen', 'بالقلم'], ['letters', 'حرفًا حرفًا']].map(([id, l]) => h('button', { type: 'button', 'aria-pressed': (wr.mode || 'pen') === id, dataset: { wmode: id }, onclick: () => tryFx(l, (f) => { f.write.mode = id; }, 'wmode') }, l)));
-    sec.append(modes, h('div.mod-ctl', num(wr, 'start', 'يبدأ (ث)'), num(wr, 'dur', 'المدة (ث)')), startHere(wr));
+    sec.append(modes, timeStrip(ed, { target: () => (layer.fx?.write ? objRange(layer.fx.write) : null), testid: 'write-range' }).el);
     if (wr.mode === 'letters') {
       sec.append(h('div.chips', Object.entries(LETTER_ANIMS).map(([id, l]) => h('button.chip', { type: 'button', 'aria-pressed': (wr.anim || 'rise') === id, dataset: { lanim: id }, onclick: () => tryFx(l, (f) => { f.write.anim = id; }, 'lanim') }, l))));
     }
@@ -543,10 +543,10 @@ propSections.splice(1, 0, (ed, layer) => {
       tryFx('التحوّل', (f) => { if (!v) delete f.morph; else f.morph = { ...mo, toAssetId: v, start: mo.start ?? ed.time, dur: mo.dur || 1.5 }; });
     } }, h('option', { value: '' }, '— بلا تحوّل —'), others.map((a) => h('option', { value: a.id, selected: mo.toAssetId === a.id }, a.name)));
     sec.append(h('label.field', h('strong', 'التحوّل إلى شكل آخر (Morph)'), sel));
-    if (fx.morph) sec.append(h('div.mod-ctl', num(fx.morph, 'start', 'يبدأ (ث)'), num(fx.morph, 'dur', 'المدة (ث)')), startHere(fx.morph),
+    if (fx.morph) sec.append(timeStrip(ed, { target: () => (layer.fx?.morph ? objRange(layer.fx.morph) : null), testid: 'morph-range' }).el,
       h('p.muted', asset.type === 'svg' && getAsset(ed.project, fx.morph.toAssetId)?.type === 'svg' ? 'تحوّل حقيقي بين أشكال SVG.' : 'بين النصوص والصور يكون التحوّل ذوبانًا ناعمًا؛ للتحوّل الحقيقي استخدم ملفي SVG.'));
   }
   return sec;
 });
 
-export { refreshText, invalidateGeometry };
+export { refreshText, invalidateGeometry, textDialog };

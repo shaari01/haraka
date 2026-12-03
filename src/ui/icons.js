@@ -117,6 +117,8 @@ const P = {
   paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/>',
   ghost: '<path d="M6 20V10a6 6 0 0112 0v10l-2-2-2 2-2-2-2 2-2-2z"/><path d="M10 10h.01M14 10h.01"/>',
   apiKey: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+  sticker: '<path d="M20 12a8 8 0 1 1-8-8h4l4 4z"/><path d="M14 4v4a2 2 0 0 0 2 2h4"/><path d="M9 14c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'
 };
 

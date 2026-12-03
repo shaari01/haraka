@@ -20,6 +20,9 @@ import { nav } from './nav.js';
 import { openImportMine } from './mine.js';
 import { upgradeColorInputs, hslPicker } from './hsl.js';
 import { settingsDialog } from './home.js';
+import { timeStrip, layerRange } from './timestrip.js';
+import { EFFECTS } from '../core/layerfx.js';
+import { snapToFrame } from '../core/keyframes.js';
 
 export const TABS = [
   { id: 'home', icon: 'home', label: 'الرئيسية', mobileHidden: true },
@@ -45,6 +48,8 @@ export const tabPanels = [];
 /** عناصر قائمة السياق (ضغطة مطوّلة على المشهد) لكل أداة: toolId -> (shell) => [{icon,label,run}] */
 export const ctxItems = {};
 
+const FX_ICON = { shadow: 'layers', innerShadow: 'mask', outerGlow: 'sun', innerGlow: 'sparkle', gradient: 'palette', texture: 'grid', bevel: 'cube', fill: 'bucket', stroke: 'pen' };
+const FX_WORD = { shadow: 'ظل', innerShadow: 'باطن', outerGlow: 'توهج', innerGlow: 'إشعاع', gradient: 'تدرج', texture: 'نقش', bevel: 'شطف', fill: 'تعبئة', stroke: 'حد' };
 const GESTURES_KEY = 'laqta-gestures';
 export const gesturesOn = () => { try { return localStorage.getItem(GESTURES_KEY) !== 'off'; } catch { return true; } };
 export const setGestures = (on) => { try { localStorage.setItem(GESTURES_KEY, on ? 'on' : 'off'); } catch {} };
@@ -271,7 +276,8 @@ class MobileShell {
       elements: [
         { id: 'library', icon: 'library', label: 'مكتبة', run: () => editor.togglePanel('library') },
         { id: 'image', icon: 'image', label: 'صورة', run: () => lib.importFiles() },
-        creator('new-text', 'نص'),
+        { id: 'text', icon: 'font', label: 'نص', iso: { layer: 'any', ghost: false, page: 'text' }, cmds: (s) => s.textCmds() },
+        { id: 'sticker', icon: 'sticker', label: 'ملصق', iso: { layer: 'any', ghost: false, page: 'sticker' }, cmds: (s) => s.stickerCmds() },
         creator('new-fx', 'جزيئات'),
         { id: 'importMine', icon: 'inbox', label: 'برامجي', run: () => openImportMine(editor) }
       ],
@@ -308,7 +314,10 @@ class MobileShell {
         { id: 'depth', icon: 'cube', label: 'عمق', iso: { secs: ['depth'] } }
       ],
       fx: [
-        { id: 'effects', icon: 'sparkle', label: 'مؤثرات', iso: { secs: ['effects'] } },
+        { id: 'effects', icon: 'sparkle', label: 'مؤثرات', iso: { ghost: false, page: 'fx' }, cmds: () => [
+          ...EFFECTS.map((e) => ({ id: 'fx-' + e.id, icon: FX_ICON[e.id] || 'sparkle', label: FX_WORD[e.id] || e.label, prop: e.on })),
+          { id: 'fxmore', icon: 'sliders', label: 'تفاصيل', secs: ['effects'] }
+        ] },
         { id: 'fx', icon: 'wand', label: 'جزيئات', iso: { secs: ['fxasset'] } },
         { id: 'cinesec', icon: 'video', label: 'حية', iso: { secs: ['cine'], tool: 'cine' } },
         { id: 'textfx', icon: 'font', label: 'كتابة', iso: { secs: ['textfx'] } }
@@ -673,6 +682,9 @@ class MobileShell {
     this.isoCtl = h('div.iso-ctl', { 'data-testid': 'iso-ctl' });
     this.isoCmds = h('div.iso-cmds', { role: 'toolbar', 'data-testid': 'iso-cmds' });
     this.isoSheet = h('div.iso-sheet', { 'data-testid': 'iso-sheet' }, this.dimRow, this.isoCtl, this.isoCmds);
+    // شريط الصفحة: المشهد كاملًا بلقطاته وعناصره، ومقبضا «من، إلى» للعنصر أو الحركة المختارة
+    this.pageStrip = timeStrip(ed, { film: true, keep: true, testid: 'page-strip', target: () => this.pageTarget() });
+    editor.el.append(this.pageStrip.el);
     this.isoBar = this.top; // الشريط العلوي نفسه يحمل ✕ و✓
     this.top.dataset.iso = '';
     editor.el.append(this.isoSheet);
@@ -694,12 +706,13 @@ class MobileShell {
 
   filterProps() {
     const body = this.editor.props.body;
-    const f = (this.iso && !this.iso.cmdTool && this.iso) || (!isMobile() && this.panelFilter) || null;
+    const f = (this.iso && (!this.iso.cmdTool || this.iso.cmd?.secs) && this.iso) || (!isMobile() && this.panelFilter) || null;
     body.querySelector('.pf-bar')?.remove();
     for (const el of body.children) {
       el.hidden = !!f && !(f.secs.includes(el.dataset.sec));
       if (f?.open && !el.hidden) for (const d of el.querySelectorAll('details.more')) d.open = true;
     }
+    if (this.iso) requestAnimationFrame(() => this.pageStrip?.refresh());
     if (f) {
       const any = [...body.children].some((el) => !el.hidden);
       if (!any && !body.querySelector('.iso-empty')) body.append(h('p.muted.iso-empty', '—'));
@@ -720,7 +733,7 @@ class MobileShell {
     if (iso.layer === false) ed.select(null);
     this.iso = { ...iso, needLayer, label: t.label, snap: ed.history.current, tool0: ed.tool, cmdTool: t.cmds ? t : null };
     if (iso.tool) { ed.tool = iso.tool; ed.emit('tool'); }
-    ed.isolate = ed.layer ? { id: ed.layer.id, alpha: this.dim.value / 100 } : null;
+    ed.isolate = ed.layer && iso.ghost !== false ? { id: ed.layer.id, alpha: this.dim.value / 100 } : null;
     this.dimRow.hidden = !ed.isolate;
     clear(this.isoCtl); clear(this.isoCmds);
     this.isoCmds.hidden = !t.cmds;
@@ -731,7 +744,78 @@ class MobileShell {
     this.updateTop();
     history.pushState({ iso: 1 }, '');
     editor.stage.invalidate();
-    requestAnimationFrame(() => editor.stage.resize?.());
+    requestAnimationFrame(() => { editor.stage.resize?.(); this.pageStrip.refresh(); this.pageStrip.redraw(); });
+  }
+
+  /** هدف مقبضي الشريط: مدى معروض داخل الإعدادات (حركة، مسار…) وإلا مدى العنصر المختار */
+  pageTarget() {
+    if (!this.iso) return null;
+    for (const s of this.isoCtl.querySelectorAll('.tstrip')) if (s.offsetParent !== null || s.closest('.iso-sheet')) { const t = s._target?.(); if (t) return t; }
+    const l = this.ed.layer;
+    if (!l) return null;
+    const type = getAsset(this.ed.project, l.assetId)?.type;
+    return layerRange(this.ed, l, type === 'text' ? '#2ec4b6' : '#ff9f43');
+  }
+
+  /** عنصر جديد يُضاف داخل صفحة: يبدأ عند المؤشر ويدوم ثانيتين، ويُعدَّل بالمقبضين */
+  placeNext() {
+    const ed = this.ed;
+    const ids = new Set(ed.project.layers.map((l) => l.id));
+    let off = null;
+    const done = () => { off?.(); off = null; };
+    off = ed.on('change', () => {
+      const nl = ed.project.layers.find((l) => !ids.has(l.id));
+      if (!nl) return;
+      done();
+      const D = ed.project.duration, fps = ed.project.fps || 30;
+      let s = snapToFrame(ed.time, fps);
+      if (D - s < 0.5) s = Math.max(0, snapToFrame(D - 2, fps));
+      nl.start = s; nl.end = Math.min(D, s + 2) >= D - 1e-6 ? null : Math.min(D, s + 2);
+      ed.select(nl.id);
+      ed.commit();
+    });
+    setTimeout(done, 120000);
+  }
+
+  /** صفحة النص: إضافة وتحرير وحركة وكتابة، والزمن بالمقبضين */
+  textCmds() {
+    const ed = this.ed;
+    const textLayer = () => { const l = ed.layer; return l && getAsset(ed.project, l.assetId)?.type === 'text' ? l : null; };
+    return [
+      { id: 'new', icon: 'plus', label: 'جديد', run: () => { this.placeNext(); libraryCreators.find((x) => x.testid === 'new-text')?.create(ed); } },
+      { id: 'edit', icon: 'edit', label: 'تحرير', run: async () => { const l = textLayer(); if (!l) return toast('اختر نصًا'); (await import('../features/phase4.js')).textDialog(ed, getAsset(ed.project, l.assetId)); } },
+      { id: 'tanim', icon: 'star', label: 'حركة', secs: ['anims-add', 'anims'] },
+      { id: 'tfx', icon: 'font', label: 'كتابة', secs: ['textfx'] },
+      { icon: 'opacity', label: 'شفافية', prop: 'opacity' }
+    ];
+  }
+
+  /** صفحة الملصقات: صور وGIF المشروع ومجموعتي، وإضافة من الجهاز */
+  stickerCmds() {
+    const ed = this.ed, editor = this.editor;
+    const grid = () => {
+      const box = h('div.stk-grid', { 'data-testid': 'sticker-grid' });
+      const fill = () => {
+        clear(box);
+        box.append(btn('plus', 'من الجهاز', () => { this.placeNext(); editor.library.importFiles(); }, { iconOnly: true, size: 20, testid: 'sticker-import' }));
+        for (const a of ed.project.assets) {
+          if (!['image', 'gif', 'svg', 'drawing'].includes(a.type)) continue;
+          const b = h('button.stk', { type: 'button', title: a.name, 'aria-label': a.name, 'data-testid': 'sticker-item', onclick: () => { this.placeNext(); editor.library.addInstance(a); } });
+          const e = ed.cache.entry(a.id);
+          const url = (e?.kind === 'image' && e.url) || a.thumb;
+          if (url) b.style.backgroundImage = `url("${url}")`; else b.innerHTML = icon('image', 20);
+          box.append(b);
+        }
+      };
+      fill();
+      return box;
+    };
+    return [
+      { id: 'stk-add', icon: 'plus', label: 'إضافة', panel: grid },
+      { id: 'stk-anim', icon: 'star', label: 'حركة', secs: ['anims-add', 'anims'] },
+      { icon: 'opacity', label: 'شفافية', prop: 'opacity' },
+      { icon: 'rotate', label: 'دوران', prop: 'rotation', min: -180, max: 180 }
+    ];
   }
 
   /** صف أوامر الأداة وشريط واحد للأمر المختار */
@@ -744,7 +828,7 @@ class MobileShell {
       if (c.isActive?.(this)) b.classList.add('on');
       this.isoCmds.append(b);
     });
-    const first = cmds.findIndex((c) => c.prop || c.color || c.secs);
+    const first = cmds.findIndex((c) => c.panel || c.prop || c.color || c.secs);
     if (first >= 0) this.pickCmd(first);
   }
 
@@ -756,6 +840,7 @@ class MobileShell {
     this.iso.cmd = c;
     clear(this.isoCtl);
     const l = ed.layer;
+    if (c.panel) { this.isoCtl.append(c.panel(this)); this.ctlRefresh = null; return; }
     if (c.secs) {
       this.iso.secs = c.secs; this.iso.cmdTool = null;
       this.isoCtl.append(this.editor.props.el); this.editor.props.render();

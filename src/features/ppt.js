@@ -1,5 +1,6 @@
 // الوضع 1: واجهة الحركات الجاهزة كما في PowerPoint: إضافة حركة بمعاينة ✓/✕، وجزء الحركات، ونسخ الحركة، والمعاينة، والتسجيل
 import { h, btn, clear, toast, menu } from '../ui/dom.js';
+import { timeStrip, objRange, animRange } from '../ui/timestrip.js';
 import { icon } from '../ui/icons.js';
 import { propSections, sceneSections } from '../ui/props.js';
 import { laneDecorators } from '../ui/timeline.js';
@@ -220,7 +221,7 @@ function settings(ed, a, sc) {
   const box = h('div.ppt-set', { 'data-testid': 'anim-settings' });
   box.append(h('div.seg', { role: 'group', 'aria-label': 'البدء' }, [['after', 'بعد السابقة'], ['with', 'مع السابقة']].map(([id, l]) =>
     h('button', { type: 'button', 'aria-pressed': a.start === id, dataset: { start: id }, onclick: () => set('start', id) }, l))));
-  box.append(h('div.ppt-grid', num('المدة (ث)', 'dur', 0.01, 60, 0.1, 'anim-dur'), num('التأخير (ث)', 'delay', 0, 60, 0.1, 'anim-delay')));
+  box.append(timeStrip(ed, { target: () => (ed.project.anims.includes(a) ? animRange(ed, a) : null), testid: 'anim-range' }).el);
   if (def?.dirs) {
     const s = h('select', { 'aria-label': 'الاتجاه', 'data-testid': 'anim-dir', onchange: () => set('dir', s.value) }, def.dirs.map(([v, l]) => h('option', { value: v, selected: a.dir === v }, l)));
     box.append(h('label.field', h('span', 'الاتجاه'), s));

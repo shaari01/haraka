@@ -53,10 +53,16 @@ test('الوضع 1: دخول وتأكيد وخروج، وجزء الحركات،
   await openTool(page, 'anim-pane');
   await page.locator('.ppt-row').nth(1).locator('.ppt-name').click();
   await page.getByTestId('anim-settings').locator('[data-start="with"]').click();
-  await page.getByTestId('anim-dur').fill('1.5');
-  await page.getByTestId('anim-dur').press('Enter');
+  // المدة بسحب مقبض «إلى» (لا عدادات)
+  const d0 = await ed(page, (e) => e.project.anims[1].dur);
+  const hl = page.locator('[data-testid=anim-range-end]:visible, [data-testid=page-strip-end]:visible').first();
+  await hl.scrollIntoViewIfNeeded();
+  const hb = await hl.boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+  await page.mouse.move(hb.x + hb.width / 2 + 30, hb.y + hb.height / 2, { steps: 4 }); await page.mouse.up();
   const a1 = await ed(page, (e) => [e.project.anims[1].start, e.project.anims[1].dur]);
-  expect(a1).toEqual(['with', 1.5]);
+  expect(a1[0]).toBe('with');
+  expect(a1[1]).toBeGreaterThan(d0);
   await page.locator('.ppt-row').nth(2).getByTestId('anim-earlier').click();
   expect(await ed(page, (e) => e.project.anims.map((a) => a.kind))).toEqual(['entrance', 'exit', 'emphasis']);
 
