@@ -130,7 +130,7 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
     }
     if (drawn) return;
     if (custom) custom(c, { project, layer, asset, src, s, m: mm, t, opts, w, h });
-    else if (src) c.drawImage(src, 0, 0, w, h);
+    else if (src) c.drawImage(opts.preview || opts.lowRes ? previewSource(src, Math.hypot(mm[0], mm[1]), w) : src, 0, 0, w, h);
     else {
       // عنصر لم يُحمّل بعد: مستطيل مؤقت
       c.fillStyle = 'rgba(128,128,128,.35)';
@@ -199,4 +199,28 @@ export function layerCorners(project, layer, t) {
   const w = asset?.width || 100, h = asset?.height || 100;
   const m = fullMatrix(project, layer, t);
   return [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+}
+
+// معاينة الصور الكبيرة: نسخ مصغرة (½، ¼، ⅛…) تُرسم على الشاشة بدل الأصل؛ التصدير يبقى بالدقة الكاملة
+const mips = new WeakMap();
+function previewSource(src, scale, w) {
+  const sw = src.naturalWidth || src.videoWidth || src.width || 0;
+  if (!sw || sw <= 1024 || src instanceof HTMLVideoElement || typeof document === 'undefined') return src;
+  const need = Math.max(1, w * scale * 1.25); // البكسلات المطلوبة على الشاشة
+  let lv = 0;
+  while (sw / 2 ** (lv + 1) >= need && lv < 5) lv++;
+  if (!lv) return src;
+  let m = mips.get(src);
+  if (!m) mips.set(src, (m = []));
+  if (!m[lv]) {
+    const prev = lv > 1 && m[lv - 1] ? m[lv - 1] : src;
+    const sh = src.naturalHeight || src.height;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw / 2 ** lv)); c.height = Math.max(1, Math.round(sh / 2 ** lv));
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(prev, 0, 0, c.width, c.height);
+    m[lv] = c;
+  }
+  return m[lv];
 }

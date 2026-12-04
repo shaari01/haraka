@@ -171,6 +171,25 @@ test.describe('الجوال 360×800', () => {
   });
 });
 
+test('نقرة على الشريط تنقل المؤشر إلى موضع الإصبع، والسحب الرأسي لا يغيّره', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'خاص بالجوال');
+  await newProject(page);
+  await importFile(page, { name: 'أ.png', mimeType: 'image/png', buffer: await makePng(page, { color: '#e63946', shape: 'rect' }) });
+  await page.getByTestId('tab-adjust').click();
+  await page.getByTestId('mt-look').click();
+  const tap = (fx, dy = 0) => page.evaluate(({ fx, dy }) => {
+    const r = document.querySelector('[data-testid=cmd-slider]'); const b = r.getBoundingClientRect();
+    const x = b.left + 9 + fx * (b.width - 18), y = b.top + b.height / 2;
+    const ev = (type, yy) => document.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, pointerType: 'touch', clientX: x, clientY: yy }));
+    ev('pointerdown', y); if (dy) ev('pointermove', y + dy); ev('pointerup', y + dy);
+    return +r.value;
+  }, { fx, dy });
+  const ltr = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid=cmd-slider]')).direction !== 'rtl');
+  expect(await tap(ltr ? 0.75 : 0.25)).toBeCloseTo(75, -1);
+  expect(await ed(page, (e) => e.layer.props.opacity)).toBeCloseTo(0.75, 1);
+  expect(await tap(ltr ? 0.2 : 0.8, 40)).toBeCloseTo(75, -1); // تمرير رأسي: لا تغيير
+});
+
 test('مفاتيح API على الجهاز فقط: حفظ مشفّر وحالة وحذف', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('settings').click();

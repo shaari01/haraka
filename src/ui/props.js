@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { PROPS, PHASE1_PROPS, evalLayer, getAsset, createAsset, instancesOf } from '../core/project.js';
 import { findKeyIndex, removeKey } from '../core/keyframes.js';
 import { uid } from '../core/math.js';
+import { isMobile } from './uimode.js';
 
 export const propSections = []; // أقسام إضافية: fn(ed, layer, panel) => Element
 export const keySections = []; // أقسام عند اختيار مفتاح
@@ -19,8 +20,10 @@ export class PropsPanel {
     this.body = h('div.props-body');
     this.el.append(h('div.panel-head', h('h2', 'الخصائص')), this.body);
     ed.on('select', () => this.render());
-    ed.on('change', () => this.refresh());
-    ed.on('time', () => this.refresh());
+    // تحديث القيم مرة في الإطار على الأكثر، ولا يُحدَّث الدرج المخفي على الجوال
+    const soon = () => { if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = 0; if (this.el.offsetParent === null || (isMobile() && !this.el.classList.contains('open') && !this.el.closest('.iso-sheet'))) return; this.refresh(); }); };
+    ed.on('change', soon);
+    ed.on('time', soon);
     this.render();
   }
 

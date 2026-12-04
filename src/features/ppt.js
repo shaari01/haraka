@@ -101,11 +101,19 @@ function animIcon(kind, effect, size) {
   if (!iconRaf) iconRaf = requestAnimationFrame(tickIcons);
   return c;
 }
+let iconLast = 0;
 function tickIcons(now) {
   iconRaf = 0;
-  for (const c of icons) {
-    if (!c.isConnected) { icons.delete(c); continue; }
-    drawIcon(c, now / 1000);
+  // 20 إطارًا في الثانية تكفي للأيقونات، ولا تُرسم المخفية
+  if (now - iconLast >= 50) {
+    iconLast = now;
+    for (const c of icons) {
+      if (!c.isConnected) { icons.delete(c); continue; }
+      if (c.offsetParent === null) continue;
+      const pn = c.closest('.panel');
+      if (pn && document.documentElement.classList.contains('ui-mobile') && !pn.classList.contains('open') && !pn.closest('.iso-sheet')) continue;
+      drawIcon(c, now / 1000);
+    }
   }
   if (icons.size) iconRaf = requestAnimationFrame(tickIcons);
 }

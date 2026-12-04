@@ -9,20 +9,23 @@ export function setStoredUi(v) { try { localStorage.setItem(KEY, v); } catch {} 
 export function storedTheme() { try { return localStorage.getItem(THEME) || 'dark'; } catch { return 'dark'; } }
 export function setStoredTheme(v) { try { localStorage.setItem(THEME, v); } catch {} apply(); }
 
-export function detectUi(w = window.innerWidth, coarse = matchMedia('(pointer: coarse)').matches) {
+export function detectUi(w = typeof window === 'undefined' ? 1280 : window.innerWidth, coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) {
   if (w < 600) return 'mobile';
   if (w < 1200) return 'tablet';
   return coarse ? 'tablet' : 'laptop';
 }
 
-export function uiMode() {
+function computeMode() {
   const s = storedUi();
   return s === 'auto' ? detectUi() : s;
 }
+// تُحسب مرة عند التحميل وتغيّر المقاس أو الإعداد، لا مع كل رسم (كانت تقرأ التخزين وmatchMedia عشرات المرات في الإطار)
+export function uiMode() { return current || computeMode(); }
 
 let current = null;
 export function apply() {
-  const m = uiMode();
+  if (typeof document === 'undefined') return;
+  const m = computeMode();
   const root = document.documentElement;
   root.classList.remove('ui-mobile', 'ui-tablet', 'ui-laptop');
   root.classList.add('ui-' + m);
@@ -33,5 +36,5 @@ export function onUiChange(fn) { listeners.add(fn); return () => listeners.delet
 export const isMobile = () => uiMode() === 'mobile';
 
 apply();
-window.addEventListener('resize', apply);
+if (typeof window !== 'undefined') window.addEventListener('resize', apply);
 export const isLaptop = () => uiMode() === 'laptop';

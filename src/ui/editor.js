@@ -121,6 +121,7 @@ export class Editor {
     other.classList.remove('open');
     el.classList.toggle('open');
     this.workspace.classList.toggle('drawer-open', el.classList.contains('open'));
+    if (el.classList.contains('open')) (which === 'library' ? this.library.render() : this.props.refresh());
   }
   closePanels() {
     this.library.el.classList.remove('open');

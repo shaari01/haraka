@@ -24,7 +24,12 @@ export class Timeline {
     this.el.append(this.handle, this.transport, this.body);
     this.buildTransport();
     this.setupHandle();
-    ed.on('change', () => this.render());
+    // إعادة بناء الخط الزمني مرة في كل إطار على الأكثر، وبعد التوقف إن كان مطويًا
+    ed.on('change', () => {
+      if (this.el.classList.contains('collapsed') || !this.el.offsetParent) { clearTimeout(this.rt); this.rt = setTimeout(() => this.render(), 250); return; }
+      if (this.raf) return;
+      this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
+    });
     ed.on('select', () => this.render());
     ed.on('time', () => { this.updatePlayhead(); this.updateTransport(); });
     ed.on('play', () => this.updateTransport());

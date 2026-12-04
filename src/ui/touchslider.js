@@ -17,7 +17,7 @@ export function installTouchSliders(root = document) {
     if (e.pointerType !== 'touch') return;
     const r = findRange(e.clientX, e.clientY);
     if (!r) return;
-    s = { r, id: e.pointerId, x: e.clientX, y: e.clientY, v0: parseFloat(r.value), engaged: false };
+    s = { r, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, t0: performance.now(), v0: parseFloat(r.value), engaged: false };
   }, true);
   root.addEventListener('pointermove', (e) => {
     if (!s || e.pointerId !== s.id) return;
@@ -39,6 +39,19 @@ export function installTouchSliders(root = document) {
   const end = (e) => {
     if (!s || e.pointerId !== s.id) return;
     if (s.engaged) { s.r.classList.remove('dragging'); s.r.dispatchEvent(new Event('change', { bubbles: true })); }
+    else if (e.type === 'pointerup' && performance.now() - s.t0 < 600 && Math.abs(e.clientX - s.x0) <= SLOP && Math.abs(e.clientY - s.y) <= SLOP) {
+      // نقرة على الشريط: ينتقل المؤشر إلى موضع الإصبع مباشرة
+      const r = s.r, min = parseFloat(r.min || 0), max = parseFloat(r.max || 100);
+      const step = r.step === 'any' ? 0 : parseFloat(r.step || 1);
+      const b = r.getBoundingClientRect();
+      const thumb = 18; // عرض المقبض تقريبًا: طرفا الشريط هما الحدان
+      let f = (e.clientX - b.left - thumb / 2) / Math.max(1, b.width - thumb);
+      if (getComputedStyle(r).direction === 'rtl') f = 1 - f;
+      let v = min + Math.max(0, Math.min(1, f)) * (max - min);
+      if (step) v = Math.round((v - min) / step) * step + min;
+      v = +Math.max(min, Math.min(max, v)).toFixed(6);
+      if (String(v) !== r.value) { r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
     s = null;
   };
   root.addEventListener('pointerup', end, true);

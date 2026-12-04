@@ -108,13 +108,15 @@ export function timeStrip(ed, { target = () => null, film = false, others = true
       try {
         tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, tmp.width, tmp.height);
         tg.setTransform(tmp.width / p.width, 0, 0, tmp.height / p.height, 0, 0);
-        renderFrame(tg, p, t, { cache: ed.cache });
+        renderFrame(tg, p, t, { cache: ed.cache, lowRes: true });
       } catch { /* لقطة فاشلة لا توقف الشريط */ }
       g.drawImage(tmp, i * tw, 0);
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * tw + tw - 1, 0, 1, H);
     }
   }
-  const scheduleFilm = () => { clearTimeout(filmTimer); filmTimer = setTimeout(() => { if (!ed.playing) drawFilm(); }, 350); };
+  // اللقطات المصغرة تُرسم في وقت الفراغ فقط، بعد توقف التعديل
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
+  const scheduleFilm = () => { clearTimeout(filmTimer); filmTimer = setTimeout(() => idle(() => { if (!ed.playing && !el.classList.contains('dragging')) drawFilm(); }, { timeout: 1500 }), 600); };
 
   function refresh() { cur = target(); place(); drawOthers(); scheduleFilm(); }
 

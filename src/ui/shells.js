@@ -6,7 +6,7 @@ import { installTooltips } from './tooltip.js';
 import { TABS } from './mobile.js';
 import { LayersPanel } from './layerspanel.js';
 import { renderFrame } from '../core/renderer.js';
-import { uiMode, onUiChange } from './uimode.js';
+import { uiMode, onUiChange, isMobile } from './uimode.js';
 import { openExportDialog } from './exportDialog.js';
 import { nav } from './nav.js';
 import { keymap, openShortcuts, runAction, ACTIONS } from './keymap.js';
@@ -48,7 +48,7 @@ class Shells {
     this.offUi = onUiChange(sync);
     ed.on('destroy', () => this.offUi?.());
     ed.on('select', () => { this.sliders.forEach((s) => s.draw()); this.updateStatus(); this.layersPanel.render(); });
-    ed.on('change', () => { this.sliders.forEach((s) => s.draw()); this.layersPanel.schedule(); this.renderHistory(); this.updateStatus(); this.navDirty = true; });
+    ed.on('change', () => { if (isMobile()) return; if (this.craf) return; this.craf = requestAnimationFrame(() => { this.craf = 0; this.sliders.forEach((s) => s.draw()); this.layersPanel.schedule(); this.renderHistory(); this.updateStatus(); this.navDirty = true; }); });
     ed.on('time', () => { this.sliders.forEach((s) => s.draw()); this.updateStatus(); this.navDirty = true; });
     ed.on('tool', () => { this.renderTabletTools(); this.updateOptions(); });
     ed.on('history', () => this.renderHistory());

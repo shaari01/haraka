@@ -69,7 +69,7 @@ export class LayersPanel {
       const k = 40 / Math.max(p.width, p.height);
       const w = Math.max(1, Math.round(p.width * k)), hh = Math.max(1, Math.round(p.height * k));
       const off = document.createElement('canvas'); off.width = w; off.height = hh;
-      renderFrame(off.getContext('2d'), { ...p, background: null, layers: [l] }, this.ed.time, { cache: this.ed.cache, transparent: true, preview: true });
+      renderFrame(off.getContext('2d'), { ...p, background: null, layers: [l] }, this.ed.time, { cache: this.ed.cache, lowRes: true, transparent: true, preview: true });
       g.drawImage(off, (40 - w) / 2, (40 - hh) / 2);
     } catch { /* المصغرة اختيارية */ }
   }

@@ -20,7 +20,8 @@ export class Library {
     this.tools = h('div.lib-tools');
     this.el.append(this.header, this.tools, this.list);
     this.buildTools();
-    ed.on('change', () => this.render());
+    // لا يُعاد بناء المكتبة مع كل حركة شريط: مرة واحدة بعد التوقف
+    ed.on('change', () => { clearTimeout(this.rt); this.rt = setTimeout(() => this.render(), 250); });
     ed.on('render', () => this.renderThumbs());
     this.render();
   }

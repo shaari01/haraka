@@ -15,8 +15,7 @@ test('المرحلة 1: مكتبة، ونسخ مرتبطة، ومفاتيح، و
   // مفتاحان: الموضع عند 0 ثم عند ثانيتين
   await ed(page, (e) => { const l = e.project.layers[0]; e.setTime(0); e.setProp(l, 'x', 200, { forceKey: true }); e.setProp(l, 'rotation', 0, { forceKey: true }); e.commit(); });
   await ed(page, (e) => { const l = e.project.layers[0]; e.setTime(2); e.setProp(l, 'x', 880); e.setProp(l, 'rotation', 180); e.commit(); });
-  const keys = await page.locator('.tl-layer .key').count();
-  expect(keys).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => page.locator('.tl-layer .key').count()).toBeGreaterThanOrEqual(2);
 
   // نسخة ثانية مرتبطة من نفس العنصر
   await openLibrary(page);

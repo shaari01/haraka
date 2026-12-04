@@ -287,7 +287,7 @@ class MobileShell {
         { id: 'addkey', icon: 'key', label: 'مفتاح', run: () => { const l = ed.layer; if (!l) return toast('اختر طبقة'); ed.keyAll(l); ed.commit(); toast('◆ ' + ed.time.toFixed(2)); } },
         { id: 'transform', icon: 'sliders', label: 'قيم', iso: { secs: ['transform', 'key'] } },
         { id: 'autokey', icon: 'record', label: 'تلقائي', active: !!ed.autoKey, run: () => { editor.toggleAutoKey(); this.renderTools(); } },
-        stageTool('perform', 'حي'),
+        stageTool('perform', 'حي', 'hand'),
         { id: 'timeline', icon: 'timeline', label: 'خط', active: !editor.timeline.el.classList.contains('collapsed'), run: () => { editor.timeline.toggleCollapse(); this.renderTools(); } },
         { id: 'presets', icon: 'wand', label: 'حركات', iso: { secs: ['presets'] } },
         { id: 'pathsec', icon: 'path', label: 'مسار', iso: { secs: ['path'], tool: 'path' } },
@@ -295,7 +295,7 @@ class MobileShell {
       ],
       draw: [
         { id: 'drawsec', icon: 'brush', label: 'قلم', iso: { secs: ['draw'], tool: 'draw', layer: 'any' } },
-        creator('new-drawing', 'لوح')
+        creator('new-drawing', 'لوح') && { ...creator('new-drawing', 'لوح'), icon: 'onion' }
       ],
       shape: [
         { id: 'puppetsec', icon: 'pin', label: 'دبابيس', iso: { secs: ['puppet'], tool: 'puppet' } }
@@ -414,7 +414,7 @@ class MobileShell {
       const k = S / Math.max(p.width, p.height);
       const w = p.width * k, hh = p.height * k;
       const off = document.createElement('canvas'); off.width = Math.max(1, Math.round(w)); off.height = Math.max(1, Math.round(hh));
-      renderFrame(off.getContext('2d'), { ...p, background: null, layers: [l] }, this.ed.time, { cache: this.ed.cache, transparent: true, preview: true });
+      renderFrame(off.getContext('2d'), { ...p, background: null, layers: [l] }, this.ed.time, { cache: this.ed.cache, lowRes: true, transparent: true, preview: true });
       g.drawImage(off, (S - w) / 2, (S - hh) / 2);
     } catch { /* المصغرة اختيارية */ }
   }
@@ -850,7 +850,7 @@ class MobileShell {
     if (!l) return;
     if (c.color) {
       const key = this.keyBtn(c.color);
-      const pick = hslPicker(evalLayer(l, ed.time)[c.color], (v) => { ed.setProp(l, c.color, v); ed.live(); }, (v) => { ed.setProp(l, c.color, v); ed.commit(); }, { label: c.label });
+      const pick = hslPicker(evalLayer(l, ed.time)[c.color], (v) => { ed.setProp(l, c.color, v); this.liveSoon(); }, (v) => { ed.setProp(l, c.color, v); ed.commit(); }, { label: c.label });
       this.isoCtl.append(h('div.cmd-ctl', key, pick));
       this.ctlRefresh = () => { pick.set(evalLayer(l, ed.time)[c.color]); this.paintKey(key, c.color); };
       return;
@@ -863,7 +863,7 @@ class MobileShell {
     const out = h('output.cmd-val');
     const r = h('input.slider.thin', { type: 'range', min, max, step, 'aria-label': c.label, 'data-testid': 'cmd-slider' });
     const key = this.keyBtn(c.prop);
-    r.addEventListener('input', () => { ed.setProp(l, c.prop, fromUi(+r.value)); out.textContent = Math.round(+r.value) + (pct ? '%' : d.unit === '°' ? '°' : ''); ed.live(); });
+    r.addEventListener('input', () => { ed.setProp(l, c.prop, fromUi(+r.value)); out.textContent = Math.round(+r.value) + (pct ? '%' : d.unit === '°' ? '°' : ''); this.liveSoon(); });
     r.addEventListener('change', () => ed.commit());
     this.isoCtl.append(h('div.cmd-ctl', key, r, out));
     this.ctlRefresh = () => { if (document.activeElement === r || r.classList.contains('dragging')) return; const v = toUi(evalLayer(l, ed.time)[c.prop]); r.value = v; out.textContent = Math.round(v) + (pct ? '%' : d.unit === '°' ? '°' : ''); this.paintKey(key, c.prop); };
@@ -890,6 +890,8 @@ class MobileShell {
     b.classList.toggle('has', !!l?.tracks[prop]?.length);
   }
   refreshCtl() { this.ctlRefresh?.(); }
+  /** إشعار التغيير مرة في كل إطار على الأكثر (الشريط يرسل عشرات الأحداث في الثانية) */
+  liveSoon() { if (this.lraf) return; this.lraf = requestAnimationFrame(() => { this.lraf = 0; this.ed.live(); }); }
 
   async requestCancel() {
     if (!this.iso) return;
