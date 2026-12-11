@@ -1,3 +1,4 @@
+import { U } from './uicons.js';
 // أيقونات SVG بسيطة بخط واضح (تُرسم بلون النص)
 const P = {
   back: '<path d="M9 6l6 6-6 6"/>',
@@ -123,7 +124,8 @@ const P = {
 };
 
 export function icon(name, size = 24) {
-  const body = P[name] || P.star;
-  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  // الفهرس الموحد: نفس الرمز لنفس الأداة في كل التطبيقات، بخط رفيع
+  const body = U[name] || P[name] || P.star;
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 export const ICON_NAMES = Object.keys(P);

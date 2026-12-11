@@ -795,3 +795,11 @@ html.ui-mobile .editor.isolating [data-testid=page-strip] { display: block; flex
 html.ui-mobile .iso-sheet .tstrip { display: none; }
 .stk-grid { display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; align-items: center; }
 .stk-grid .btn, .stk-grid .stk { flex: none; width: 40px; height: 40px; min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: #222 center / contain no-repeat; padding: 0; color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
+
+/* الفهرس الموحد للأيقونات: كل الأيقونات بيضاء رفيعة، والأداة المختارة وحدها بلون التطبيق */
+.ic { stroke-width: 1.5; }
+:where(:root:not([data-theme=light])) .ic { color: #fff; }
+.btn.active:has(> .ic), .btn[aria-pressed="true"]:has(> .ic), .toolbar .btn.active, .toolbar .btn[aria-pressed="true"], .iso-bar .btn.active, .keybtn.on:has(> .ic) { background: transparent; color: var(--accent); border-color: var(--accent); }
+.btn.active .ic, .btn[aria-pressed="true"] .ic, .m-tool.active .ic, .mobile-bar .btn.active .ic, .keybtn.on .ic, .lp-ic.on .ic, .lp-ic.on, .m-tab[aria-selected="true"] .ic { color: var(--accent); }
+.m-tool.active { background: transparent; }
+.toolbar .btn.active[data-testid="tool-perform"] .ic, .autokey.on .ic { color: #fff; }
