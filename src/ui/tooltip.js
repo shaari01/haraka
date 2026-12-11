@@ -1,3 +1,4 @@
+import { oneWord } from './uicons.js';
 // تلميح الأداة: ضغطة مطولة باللمس أو القلم تُظهر اسم الزر دون تنفيذه، ومع الفأرة يظهر التلميح عند المرور.
 let installed = false;
 const SKIP = '.m-layer, .lp-row, .ppt-row, input, textarea, select';
@@ -9,7 +10,7 @@ export function installTooltips(root = document) {
   const hide = () => { tip?.remove(); tip = null; };
   const labelOf = (el) => el.getAttribute('aria-label') || el.getAttribute('title') || '';
   const show = (el) => {
-    const text = labelOf(el);
+    const text = oneWord(el, labelOf(el));
     if (!text) return;
     hide();
     tip = document.createElement('div');
