@@ -37,13 +37,13 @@ export function hslPicker(value, onInput, onChange, { label = 'اللون' } = {
   const box = h('div.hsl', { 'data-testid': 'hsl' }, sw, h('div.hsl-rows', rh, rs, rl));
   const hex = () => hslToHex(H, S, L);
   const paint = () => {
-    rh.value = H; rs.value = S; rl.value = L;
+    rh.value = H; rs.value = S; rl.value = 100 - L; // الدرجة من الفاتح (يمين) إلى القاتم
     rh.style.background = `linear-gradient(to left, ${[0, 60, 120, 180, 240, 300, 360].map((d) => `hsl(${d} ${S}% ${L}%)`).join(',')})`;
     rs.style.background = `linear-gradient(to left, hsl(${H} 0% ${L}%), hsl(${H} 100% ${L}%))`;
-    rl.style.background = `linear-gradient(to left, hsl(${H} ${S}% 0%), hsl(${H} ${S}% 50%), hsl(${H} ${S}% 100%))`;
+    rl.style.background = `linear-gradient(to left, hsl(${H} ${S}% 100%), hsl(${H} ${S}% 50%), hsl(${H} ${S}% 0%))`;
     sw.style.background = hex();
   };
-  const read = () => { H = +rh.value; S = +rs.value; L = +rl.value; paint(); };
+  const read = () => { H = +rh.value; S = +rs.value; L = 100 - +rl.value; paint(); };
   for (const r of [rh, rs, rl]) {
     r.addEventListener('input', () => { read(); onInput?.(hex()); });
     r.addEventListener('change', () => { read(); onChange?.(hex()); });
