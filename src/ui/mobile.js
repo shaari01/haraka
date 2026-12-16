@@ -48,7 +48,7 @@ export const tabPanels = [];
 /** عناصر قائمة السياق (ضغطة مطوّلة على المشهد) لكل أداة: toolId -> (shell) => [{icon,label,run}] */
 export const ctxItems = {};
 
-const FX_ICON = { shadow: 'layers', innerShadow: 'mask', outerGlow: 'sun', innerGlow: 'sparkle', gradient: 'palette', texture: 'grid', bevel: 'cube', fill: 'bucket', stroke: 'pen' };
+const FX_ICON = { shadow: 'layers__outerShadow', innerShadow: 'mask', outerGlow: 'sun__outerGlow', innerGlow: 'sparkle__innerGlow', gradient: 'palette__gradient', texture: 'grid__pattern', bevel: 'cube__bevel', fill: 'bucket', stroke: 'pen' };
 const FX_WORD = { shadow: 'ظل', innerShadow: 'باطن', outerGlow: 'توهج', innerGlow: 'إشعاع', gradient: 'تدرج', texture: 'نقش', bevel: 'شطف', fill: 'تعبئة', stroke: 'حد' };
 const GESTURES_KEY = 'laqta-gestures';
 export const gesturesOn = () => { try { return localStorage.getItem(GESTURES_KEY) !== 'off'; } catch { return true; } };
@@ -184,7 +184,7 @@ class MobileShell {
   homeMenu(anchor) {
     const ed = this.ed, editor = this.editor;
     menu(anchor, [
-      { icon: 'plus', label: 'جديد', testid: 'hm-new', onClick: async () => { await ed.saveNow(); editor.destroy(); editor.onExit(); nav.newProject?.(); } },
+      { icon: 'plus__FilePlus', label: 'جديد', testid: 'hm-new', onClick: async () => { await ed.saveNow(); editor.destroy(); editor.onExit(); nav.newProject?.(); } },
       { icon: 'folder', label: 'فتح', testid: 'hm-open', onClick: () => this.openFile() },
       { icon: 'save', label: 'حفظ', testid: 'hm-save', onClick: async () => { await ed.saveNow(); toast('حُفظ'); } },
       { icon: 'download', label: 'حفظ باسم', testid: 'hm-saveas', onClick: () => this.saveAsDialog() },
@@ -255,7 +255,7 @@ class MobileShell {
   homeItems() {
     const ed = this.ed, editor = this.editor;
     return [
-      { id: 'new', icon: 'plus', label: 'جديد', run: async () => { await ed.saveNow(); editor.destroy(); editor.onExit(); nav.newProject?.(); } },
+      { id: 'new', icon: 'plus__FilePlus', label: 'جديد', run: async () => { await ed.saveNow(); editor.destroy(); editor.onExit(); nav.newProject?.(); } },
       { id: 'open', icon: 'folder', label: 'فتح', run: () => this.openFile() },
       { id: 'save', icon: 'save', label: 'حفظ', run: async () => { await ed.saveNow(); toast('حُفظ'); } },
       { id: 'saveas', icon: 'download', label: 'حفظ باسم', run: () => this.saveAsDialog() },
@@ -285,7 +285,7 @@ class MobileShell {
       frames: [],
       keys: [
         { id: 'addkey', icon: 'key', label: 'مفتاح', run: () => { const l = ed.layer; if (!l) return toast('اختر طبقة'); ed.keyAll(l); ed.commit(); toast('◆ ' + ed.time.toFixed(2)); } },
-        { id: 'transform', icon: 'sliders', label: 'قيم', iso: { secs: ['transform', 'key'] } },
+        { id: 'transform', icon: 'sliders__Hash', label: 'قيم', iso: { secs: ['transform', 'key'] } },
         { id: 'autokey', icon: 'record', label: 'تلقائي', active: !!ed.autoKey, run: () => { editor.toggleAutoKey(); this.renderTools(); } },
         stageTool('perform', 'حي', 'hand'),
         { id: 'timeline', icon: 'timeline', label: 'خط', active: !editor.timeline.el.classList.contains('collapsed'), run: () => { editor.timeline.toggleCollapse(); this.renderTools(); } },
@@ -294,7 +294,7 @@ class MobileShell {
         { id: 'parent', icon: 'link', label: 'ربط', iso: { secs: ['parent'] } }
       ],
       draw: [
-        { id: 'drawsec', icon: 'brush', label: 'قلم', iso: { secs: ['draw'], tool: 'draw', layer: 'any' } },
+        { id: 'drawsec', icon: 'brush__fountainPen', label: 'قلم', iso: { secs: ['draw'], tool: 'draw', layer: 'any' } },
         creator('new-drawing', 'لوح') && { ...creator('new-drawing', 'لوح'), icon: 'onion' }
       ],
       shape: [
@@ -307,24 +307,24 @@ class MobileShell {
           { icon: 'opacity', label: 'شفافية', prop: 'opacity' },
           { icon: 'blur', label: 'ضبابية', prop: 'blur', max: 60 },
           { icon: 'sun', label: 'سطوع', prop: 'brightness' },
-          { icon: 'palette', label: 'صبغة', prop: 'tintAmount' },
-          { icon: 'bucket', label: 'لون', color: 'tint' }
+          { icon: 'palette__Rainbow', label: 'صبغة', prop: 'tintAmount' },
+          { icon: 'bucket__Palette', label: 'لون', color: 'tint' }
         ] },
         { id: 'blend', icon: 'layers', label: 'مزج', iso: { secs: ['blend'] } },
-        { id: 'depth', icon: 'cube', label: 'عمق', iso: { secs: ['depth'] } }
+        { id: 'depth', icon: 'cube__Aperture', label: 'عمق', iso: { secs: ['depth'] } }
       ],
       fx: [
         { id: 'effects', icon: 'sparkle', label: 'مؤثرات', iso: { ghost: false, page: 'fx' }, cmds: () => [
           ...EFFECTS.map((e) => ({ id: 'fx-' + e.id, icon: FX_ICON[e.id] || 'sparkle', label: FX_WORD[e.id] || e.label, prop: e.on })),
           { id: 'fxmore', icon: 'sliders', label: 'تفاصيل', secs: ['effects'] }
         ] },
-        { id: 'fx', icon: 'wand', label: 'جزيئات', iso: { secs: ['fxasset'] } },
+        { id: 'fx', icon: 'wand__particles', label: 'جزيئات', iso: { secs: ['fxasset'] } },
         { id: 'cinesec', icon: 'video', label: 'حية', iso: { secs: ['cine'], tool: 'cine' } },
-        { id: 'textfx', icon: 'font', label: 'كتابة', iso: { secs: ['textfx'] } }
+        { id: 'textfx', icon: 'font__Type', label: 'كتابة', iso: { secs: ['textfx'] } }
       ],
       scene: [
-        { id: 'scene', icon: 'settings', label: 'مشهد', iso: { secs: ['scene'], layer: false } },
-        { id: 'camera', icon: 'camera', label: 'كاميرا', iso: { secs: ['camera'], layer: false } },
+        { id: 'scene', icon: 'settings__Clapperboard', label: 'مشهد', iso: { secs: ['scene'], layer: false } },
+        { id: 'camera', icon: 'camera__Camera', label: 'كاميرا', iso: { secs: ['camera'], layer: false } },
         { id: 'audio', icon: 'audio', label: 'صوت', iso: { secs: ['audio'], layer: false } }
       ]
     }[tab] || [];
@@ -374,7 +374,7 @@ class MobileShell {
     const ed = this.ed, editor = this.editor;
     clear(this.layers);
     this.layers.append(btn('plus', 'إضافة', () => editor.togglePanel('library'), { iconOnly: true, size: 20, cls: 'm-add', testid: 'm-library', title: 'إضافة' }),
-      btn('sliders', 'خصائص', () => editor.togglePanel('props'), { iconOnly: true, size: 20, cls: 'm-add', testid: 'm-props', title: 'خصائص' }));
+      btn('sliders__Info', 'خصائص', () => editor.togglePanel('props'), { iconOnly: true, size: 20, cls: 'm-add', testid: 'm-props', title: 'خصائص' }));
     const p = ed.project;
     const layers = p.layers.filter((l) => !l.isCamera).slice().reverse(); // الأعلى أولًا
     for (const l of layers) {
@@ -785,7 +785,7 @@ class MobileShell {
       { id: 'new', icon: 'plus', label: 'جديد', run: () => { this.placeNext(); libraryCreators.find((x) => x.testid === 'new-text')?.create(ed); } },
       { id: 'edit', icon: 'edit', label: 'تحرير', run: async () => { const l = textLayer(); if (!l) return toast('اختر نصًا'); (await import('../features/phase4.js')).textDialog(ed, getAsset(ed.project, l.assetId)); } },
       { id: 'tanim', icon: 'star', label: 'حركة', secs: ['anims-add', 'anims'] },
-      { id: 'tfx', icon: 'font', label: 'كتابة', secs: ['textfx'] },
+      { id: 'tfx', icon: 'font__Type', label: 'كتابة', secs: ['textfx'] },
       { icon: 'opacity', label: 'شفافية', prop: 'opacity' }
     ];
   }

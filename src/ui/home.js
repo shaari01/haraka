@@ -31,7 +31,7 @@ export async function renderHome(root, { open }) {
   );
   // الجوال: الشاشة الأولى قائمة «كلمة» (أيقونة وكلمة) ثم بطاقات المشاريع
   const startList = h('nav.start-list', { 'data-testid': 'start-list' },
-    ...[['plus', 'جديد', () => newProjectDialog(open), mob ? 'new-project' : 'start-new'], ['folder', 'فتح', () => openFile(open), mob ? 'open-file' : 'start-open'], ['settings', 'إعدادات', () => settingsDialog(), mob ? 'settings' : 'start-settings'], ['power', 'إنهاء', () => { try { window.close(); } catch {} history.back(); }, 'start-quit']]
+    ...[['plus__FilePlus', 'جديد', () => newProjectDialog(open), mob ? 'new-project' : 'start-new'], ['folder', 'فتح', () => openFile(open), mob ? 'open-file' : 'start-open'], ['settings', 'إعدادات', () => settingsDialog(), mob ? 'settings' : 'start-settings'], ['power', 'إنهاء', () => { try { window.close(); } catch {} history.back(); }, 'start-quit']]
       .map(([ic, l, fn, id]) => h('button.start-row', { type: 'button', 'data-testid': id, onclick: fn, html: icon(ic, 22) + `<span>${l}</span>` })));
   root.append(h('div.home', head, startList, h('h2.section-title', 'مشاريعي'), grid, installHint()));
   const list = await listProjects();

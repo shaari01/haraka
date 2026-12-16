@@ -51,7 +51,7 @@ export const EFFECTS = {
     { id: 'flash', label: 'وميض عريض' },
     { id: 'wave', label: 'موجة' },
     { id: 'squash', label: 'هرس' },
-    { id: 'ripple', label: 'تموج' },
+    { id: 'ripple__Waves', label: 'تموج' },
     { id: 'twirl', label: 'دوامة' },
     { id: 'bulge', label: 'انتفاخ' }
   ],
@@ -60,7 +60,7 @@ export const EFFECTS = {
     { id: 'cyl', label: 'أسطوانة' },
     { id: 'sphere', label: 'كرة' },
     { id: 'egg', label: 'بيضة' },
-    { id: 'flipX', label: 'قلب' },
+    { id: 'flipX__FlipHorizontal2', label: 'قلب' },
     { id: 'flipY', label: 'دوران' },
     { id: 'swing', label: 'باب' },
     { id: 'tilt', label: 'إمالة' }

@@ -19,7 +19,7 @@ tabTools.push(
   // ——— تحويل ———
   { tab: 'shape', id: 'size', iso: { secs: ['transform', 'shape'] }, icon: 'scaleX', label: 'حجم', cmds: [
     { icon: 'fit', label: 'حجم', prop: 'scale', min: 1, max: 400 },
-    { icon: 'scaleX', label: 'عرض', prop: 'scaleX', min: -300, max: 300 },
+    { icon: 'scaleX__MoveHorizontal', label: 'عرض', prop: 'scaleX', min: -300, max: 300 },
     { icon: 'scaleY', label: 'طول', prop: 'scaleY', min: -300, max: 300 },
     { icon: 'flipY', label: 'أفقي', id: 'flipH', run: flip('scaleX') },
     { icon: 'flipX', label: 'رأسي', id: 'flipV', run: flip('scaleY') },
@@ -30,16 +30,16 @@ tabTools.push(
     { icon: 'rotate', label: 'دوران', prop: 'rotation', min: -360, max: 360 }
   ] },
   { tab: 'shape', id: 'warp', iso: { secs: ['warp'] }, icon: 'ripple', label: 'تشويه', cmds: [
-    { icon: 'ripple', label: 'تموج', prop: 'ripple' },
+    { icon: 'ripple__Waves', label: 'تموج', prop: 'ripple' },
     { icon: 'twirl', label: 'دوامة', prop: 'twirl', min: -360, max: 360 },
     { icon: 'bulge', label: 'انتفاخ', prop: 'bulge' }
   ] },
-  { tab: 'shape', id: 'd3', iso: { secs: ['d3'] }, icon: 'cube', label: 'أبعاد', cmds: [
+  { tab: 'shape', id: 'd3', iso: { secs: ['d3'] }, icon: 'cube__Rotate3d', label: 'أبعاد', cmds: [
     { icon: 'flipX', label: 'X', prop: 'rotX', min: -180, max: 180 },
     { icon: 'flipY', label: 'Y', prop: 'rotY', min: -180, max: 180 },
     { icon: 'persp', label: 'منظور', prop: 'persp' },
     { icon: 'door', label: 'باب', id: 'swing', run: preset('d3', 'swing', 'باب') },
-    { icon: 'flipX', label: 'قلب', id: 'flipAnim', run: preset('d3', 'flipX', 'قلب') }
+    { icon: 'flipX__FlipHorizontal2', label: 'قلب', id: 'flipAnim', run: preset('d3', 'flipX__FlipHorizontal2', 'قلب') }
   ] },
   { tab: 'shape', id: 'wrap', iso: { secs: ['d3'] }, icon: 'cylinder', label: 'لف', cmds: () => [
     { icon: 'wrap', label: 'لف', prop: 'wrap' },
@@ -59,7 +59,7 @@ tabTools.push(
   ] },
   { tab: 'magic', id: 'morph', iso: { secs: ['break'] }, icon: 'morph', label: 'تحوّل', cmds: [
     { icon: 'morph', label: 'تحوّل', prop: 'morph' },
-    { icon: 'layers', label: 'إلى', id: 'target', run: (sh) => pickTarget(sh) }
+    { icon: 'layers__morph', label: 'إلى', id: 'target', run: (sh) => pickTarget(sh) }
   ] },
   { tab: 'magic', id: 'chain', icon: 'chain', label: 'سلسلة', run: (sh) => chain(sh.ed) },
   { tab: 'magic', id: 'corner', icon: 'corner', label: 'زاوية', run: (sh) => preset('entrance', 'corner', 'زاوية')(sh) }
