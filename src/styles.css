@@ -803,3 +803,24 @@ html.ui-mobile .iso-sheet .tstrip { display: none; }
 .btn.active .ic, .btn[aria-pressed="true"] .ic, .m-tool.active .ic, .mobile-bar .btn.active .ic, .keybtn.on .ic, .lp-ic.on .ic, .lp-ic.on, .m-tab[aria-selected="true"] .ic { color: var(--accent); }
 .m-tool.active { background: transparent; }
 .toolbar .btn.active[data-testid="tool-perform"] .ic, .autokey.on .ic { color: #fff; }
+
+/* ===== تعديلات 4 ديسمبر العامة ===== */
+/* بطاقات المشاريع أصغر، وتحتها ثلاث أيقونات: تثبيت، فتح، حذف */
+.projects { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.project-card { border-radius: 12px; }
+.project-open { padding: 6px 6px 2px; gap: 4px; }
+.project-thumb { max-height: 120px; border-radius: 8px; }
+.project-open strong { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-acts { display: flex; justify-content: space-around; padding: 0 2px 4px; direction: ltr; }
+.btn.pc-act { width: 30px; height: 30px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+.btn.pc-act .ic { width: 16px; height: 16px; }
+.btn.pc-act.on, .btn.pc-act:hover { color: var(--accent); }
+.project-card.pinned { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+html.ui-mobile .projects { grid-template-columns: repeat(3, 1fr); }
+/* «+»: ملف، استوديو، مكتبتي — أيقونات فقط في صف واحد */
+.menu.add-menu { flex-direction: row; min-width: 0; gap: 4px; padding: 4px; direction: ltr; }
+.add-menu .add-item { width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.add-menu .add-item:active, .add-menu .add-item:hover { color: var(--accent); }
+/* أشرطة اللون الثلاثة: مسافات أوسع تملأ المساحة */
+.hsl-rows { gap: 0; justify-content: space-between; }
+.hsl-r { margin: 12px 0; height: 8px; border-radius: 4px; }

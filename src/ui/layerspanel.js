@@ -1,4 +1,5 @@
 // لوحة الطبقات الرأسية للتابلت واللابتوب (مثل Procreate وPhotoshop): الأعلى في القائمة هو الأعلى في المشهد
+import { addMenu } from './addmenu.js';
 import { h, btn, clear, promptBox, menu } from './dom.js';
 import { icon } from './icons.js';
 import { renderFrame } from '../core/renderer.js';
@@ -10,7 +11,7 @@ export class LayersPanel {
     this.editor = editor;
     this.list = h('div.lp-list', { role: 'list' });
     this.foot = h('div.lp-foot',
-      btn('plus', 'إضافة', () => this.add(), { iconOnly: true, testid: 'lp-add', title: 'إضافة عنصر من المكتبة' }),
+      btn('plus', 'إضافة', (e) => addMenu(this.editor, e.currentTarget, () => this.add()), { iconOnly: true, testid: 'lp-add', title: 'إضافة' }),
       btn('copy', 'تكرار', () => ed.layer && editor.props.duplicate(ed.layer), { iconOnly: true, testid: 'lp-dup', title: 'تكرار الطبقة' }),
       btn('chevronUp', 'للأمام', () => ed.layer && editor.props.reorder(ed.layer, 1), { iconOnly: true, testid: 'lp-up', title: 'للأمام' }),
       btn('chevronDown', 'للخلف', () => ed.layer && editor.props.reorder(ed.layer, -1), { iconOnly: true, testid: 'lp-down', title: 'للخلف' }),

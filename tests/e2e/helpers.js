@@ -42,6 +42,7 @@ export async function importFile(page, file) {
       await page.getByTestId('tab-elements').click();
     }
     await page.getByTestId('m-library').click();
+    if (await page.getByTestId('add-lib').isVisible()) await page.getByTestId('add-lib').click(); // «+» يعرض: ملف، استوديو، مكتبتي
   }
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('import').click();
@@ -63,7 +64,7 @@ export async function openExport(page) {
 }
 
 export async function openLibrary(page) {
-  if ((page.viewportSize()?.width || 1000) < 900 && !(await page.locator('.library.open').count())) await page.getByTestId('m-library').click();
+  if ((page.viewportSize()?.width || 1000) < 900 && !(await page.locator('.library.open').count())) { await page.getByTestId('m-library').click(); if (await page.getByTestId('add-lib').isVisible()) await page.getByTestId('add-lib').click(); }
 }
 export async function closePanels(page) {
   for (const sel of ['.library.open', '.props.open']) if (await page.locator(sel).count()) await page.locator(sel + ' [data-testid=panel-close]').click();

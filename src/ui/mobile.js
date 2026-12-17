@@ -21,6 +21,7 @@ import { openImportMine } from './mine.js';
 import { upgradeColorInputs, hslPicker } from './hsl.js';
 import { settingsDialog } from './home.js';
 import { timeStrip, layerRange } from './timestrip.js';
+import { addMenu } from './addmenu.js';
 import { EFFECTS } from '../core/layerfx.js';
 import { snapToFrame } from '../core/keyframes.js';
 
@@ -373,7 +374,7 @@ class MobileShell {
   renderLayers() {
     const ed = this.ed, editor = this.editor;
     clear(this.layers);
-    this.layers.append(btn('plus', 'إضافة', () => editor.togglePanel('library'), { iconOnly: true, size: 20, cls: 'm-add', testid: 'm-library', title: 'إضافة' }),
+    this.layers.append(btn('plus', 'إضافة', (e) => addMenu(editor, e.currentTarget), { iconOnly: true, size: 20, cls: 'm-add', testid: 'm-library', title: 'إضافة' }),
       btn('sliders__Info', 'خصائص', () => editor.togglePanel('props'), { iconOnly: true, size: 20, cls: 'm-add', testid: 'm-props', title: 'خصائص' }));
     const p = ed.project;
     const layers = p.layers.filter((l) => !l.isCamera).slice().reverse(); // الأعلى أولًا

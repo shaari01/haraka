@@ -1,9 +1,8 @@
 // الشاشة الرئيسية: قائمة المشاريع وإنشاء مشروع جديد
-import { h, btn, clear, modal, confirmBox, toast, menu, promptBox } from './dom.js';
+import { h, btn, clear, modal, confirmBox, toast } from './dom.js';
 import { icon } from './icons.js';
 import { listProjects, saveProject, deleteProject, loadProject } from '../storage/db.js';
 import { createProject, SIZE_PRESETS, migrate } from '../core/project.js';
-import { uid } from '../core/math.js';
 import { MODES, openModesGuide, openToolsGuide } from './guide.js';
 import { storedUi, setStoredUi, storedTheme, setStoredTheme, isMobile } from './uimode.js';
 import { importProjectFile } from '../storage/package.js';
@@ -38,22 +37,30 @@ export async function renderHome(root, { open }) {
   if (!list.length) {
     grid.append(h('div.empty.big', h('p', 'لا توجد مشاريع بعد.'), h('p.muted', 'اضغط «مشروع جديد» واختر المقاس، ثم استورد صورة وحرّكها بمفتاحين.')));
   }
-  for (const p of list) {
-    const card = h('div.project-card', { dataset: { testid: 'project-card' } },
-      h('button.project-open', { type: 'button', onclick: () => open(migrate(p)), 'aria-label': 'فتح ' + p.name },
-        h('div.project-thumb', { style: { aspectRatio: `${p.width}/${p.height}` } }, p.thumb ? h('img', { src: p.thumb, alt: '' }) : h('span', { html: icon('image', 40) })),
-        h('strong', p.name),
-        h('small', `${p.width}×${p.height} · ${p.duration} ث · ${new Date(p.updated).toLocaleDateString('ar')}`)
+  // المشاريع السابقة (تعديلات 4 ديسمبر العامة): بطاقات أصغر، المثبّتة أولًا، وثلاث أيقونات فقط: تثبيت، فتح، حذف
+  const pins = getPins();
+  const sorted = [...list].sort((x, y) => (pins.includes(y.id) ? 1 : 0) - (pins.includes(x.id) ? 1 : 0));
+  const act = (ic, label, testid, fn, on) => h('button.btn.pc-act' + (on ? '.on' : ''), { type: 'button', title: label, 'aria-label': label, 'data-testid': testid, onclick: (e) => { e.stopPropagation(); fn(); }, html: icon(ic, 16) });
+  for (const p of sorted) {
+    const pinned = pins.includes(p.id);
+    const openP = () => open(migrate(p));
+    const card = h('div.project-card' + (pinned ? '.pinned' : ''), { dataset: { testid: 'project-card' } },
+      h('button.project-open', { type: 'button', onclick: openP, 'aria-label': 'فتح ' + p.name },
+        h('div.project-thumb', { style: { aspectRatio: `${p.width}/${p.height}` } }, p.thumb ? h('img', { src: p.thumb, alt: '' }) : h('span', { html: icon('image', 28) })),
+        h('strong', p.name)
       ),
-      btn('menu', 'خيارات', (e) => menu(e.currentTarget, [
-        { icon: 'text', label: 'إعادة تسمية', onClick: async () => { const v = await promptBox('اسم المشروع', p.name); if (v) { p.name = v; await saveProject(p); renderHome(root, { open }); } } },
-        { icon: 'copy', label: 'نسخة مكررة', onClick: async () => { const c = JSON.parse(JSON.stringify(p)); c.id = uid('prj'); c.name += ' (نسخة)'; c.updated = Date.now(); await saveProject(c); renderHome(root, { open }); } },
-        { icon: 'trash', label: 'حذف', danger: true, onClick: async () => { if (await confirmBox('حذف المشروع', `حذف «${p.name}» نهائيًا؟`, 'حذف')) { await deleteProject(p); renderHome(root, { open }); } } }
-      ]), { iconOnly: true })
+      h('div.pc-acts',
+        act('pin', 'تثبيت', 'pc-pin', () => { setPins(pinned ? pins.filter((x) => x !== p.id) : [p.id, ...pins]); renderHome(root, { open }); }, pinned),
+        act('open', 'فتح', 'pc-open', openP),
+        act('trash', 'حذف', 'pc-del', async () => { if (await confirmBox('حذف المشروع', `حذف «${p.name}» نهائيًا؟`, 'حذف')) { await deleteProject(p); setPins(pins.filter((x) => x !== p.id)); renderHome(root, { open }); } }))
     );
     grid.append(card);
   }
 }
+
+const PINS = 'haraka.pinnedProjects';
+function getPins() { try { return JSON.parse(localStorage.getItem(PINS) || '[]'); } catch { return []; } }
+function setPins(v) { try { localStorage.setItem(PINS, JSON.stringify(v)); } catch {} }
 
 export function newProjectDialog(open) {
   const st = { mode: 'presets', preset: '9:16', fps: 30, duration: 5, transparent: false, bg: '#ffffff', name: 'مشروع ' + new Date().toLocaleDateString('ar') };
