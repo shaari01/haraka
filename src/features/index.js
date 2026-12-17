@@ -14,4 +14,5 @@ import './frames.js';
 import './adjust.js';
 import './keytools.js';
 import './laqta.js';
+import './meshwarp.js';
 import './ai.js';

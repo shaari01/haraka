@@ -59,7 +59,10 @@ tabTools.push(
   ] },
   { tab: 'magic', id: 'morph', iso: { secs: ['break'] }, icon: 'morph', label: 'تحوّل', cmds: [
     { icon: 'morph', label: 'تحوّل', prop: 'morph' },
-    { icon: 'layers__morph', label: 'إلى', id: 'target', run: (sh) => pickTarget(sh) }
+    { icon: 'layers__morph', label: 'إلى', id: 'target', run: (sh) => pickTarget(sh) },
+    // الشكل: الحروف تنساب بحوافها إلى الهدف (رسالة 2 ديسمبر). الجزيئات: النقاط تطير من شكل إلى شكل
+    { icon: 'shapes', label: 'شكل', id: 'mshape', run: (sh) => setField(sh, 'morphStyle', 'shape'), isActive: fieldIs('morphStyle', 'shape', 'shape') },
+    { icon: 'sparkle__particles', label: 'جزيئات', id: 'mparticles', run: (sh) => { warn3d(); setField(sh, 'morphStyle', 'particles'); }, isActive: fieldIs('morphStyle', 'particles', 'shape') }
   ] },
   { tab: 'magic', id: 'chain', icon: 'chain', label: 'سلسلة', run: (sh) => chain(sh.ed) },
   { tab: 'magic', id: 'corner', icon: 'corner', label: 'زاوية', run: (sh) => preset('entrance', 'corner', 'زاوية')(sh) }
@@ -95,6 +98,7 @@ for (const [sec, keys] of Object.entries(SECS)) {
     if (sec === 'break') {
       s.append(h('div.seg', ['glass', 'dust', 'fireworks'].map((v) => h('button', { type: 'button', 'aria-pressed': (layer.breakStyle || 'glass') === v, 'aria-label': v, title: v, html: icon(v === 'glass' ? 'shatter' : v, 18), onclick: () => { layer.breakStyle = v; ed.commit(); ed.emit('select'); } }))));
       s.append(btn('morph', 'إلى', () => pickTarget({ ed }), { iconOnly: true, testid: 'morph-target' }));
+      s.append(h('div.seg', [['shape', 'shapes', 'شكل'], ['particles', 'sparkle__particles', 'جزيئات']].map(([v, ic, lb]) => h('button', { type: 'button', 'aria-pressed': (layer.morphStyle || 'shape') === v, 'aria-label': lb, title: lb, 'data-testid': 'morph-' + v, html: icon(ic, 18), onclick: () => { layer.morphStyle = v; ed.commit(); ed.emit('select'); } }))));
     }
     return s;
   });

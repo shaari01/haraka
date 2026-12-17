@@ -288,5 +288,7 @@ export function trackLabel(layer, prop) {
     const i = (layer.puppet?.pins || []).findIndex((p) => p.id === m[1]);
     return `دبوس ${i + 1} ${m[2] === 'x' ? 'أفقي' : 'رأسي'}`;
   }
+  const g = prop.match(/^mesh_(\d+)_(\d+)_(x|y)$/);
+  if (g) return `شبكة ${+g[2] + 1}،${+g[1] + 1} ${g[3] === 'x' ? 'أفقي' : 'رأسي'}`;
   return prop;
 }

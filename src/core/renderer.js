@@ -1,10 +1,13 @@
 // العارض: يرسم إطار المشهد عند زمن t. نفس العارض للمعاينة والتصدير، فما تراه هو ما يُصدَّر.
-import { getAsset, evalLayer, worldMatrix, isLayerActive } from './project.js';
+import { getAsset, evalLayer, worldMatrix, isLayerActive, layerTime } from './project.js';
 import { multiply, scale as mScale } from './math.js';
 import { schedule, animState, applyClip } from './pptanim.js';
 import { syncFrames } from './frames.js';
 import { needsDeform, drawDeformed } from './fx3d.js';
 import { hasAdjust, hasEffects, adjustFilterCss, applyLayerEffects } from './layerfx.js';
+import { drawShapeMorph } from './shapemorph.js';
+import { meshOffsets, meshMoved, buildWarp } from './meshwarp.js';
+import { drawMesh } from './warp.js';
 
 const layerRenderers = new Map(); // نوع العنصر -> دالة رسم خاصة (تضيفها المراحل اللاحقة)
 const layerDecorators = []; // دوال تعدل طريقة رسم الطبقة (كشف الكتابة، التشويه...)
@@ -114,8 +117,23 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
   const paint0 = (c, mm) => {
     // لقطة 2.5D: يمر العنصر بمحرك WebGL ثم يُرسم مشوّهًا (المحتوى نفسه يُرسم بالطريقة العادية)
     const L = s._lay ? { ...layer, ...s._lay } : layer;
+    // الشبكة الحرة: المحتوى نفسه يُرسم منثنيًا، فيعمل مع النص والصورة وكل المؤثرات بعده
+    const warped = !opts._raw && meshWarpOf(layer, t, asset);
+    const content = (rc, ly = layer, as = asset, ss = s, wp = warped) => (wp ? drawWarped(rc, wp, ly.id, () => (r2) => drawLayerContent(r2, project, ly, as, ss, t, opts)) : drawLayerContent(rc, project, ly, as, ss, t, opts));
+    // تحوّل الشكل: الحروف تنساب بحوافها إلى العنصر الهدف (الافتراضي)، والجزيئات اختيار ثانٍ
+    if (!opts._raw && L.morphTo && (s.morph || 0) > 0.001 && (L.morphStyle || 'shape') === 'shape') {
+      const tl = project.layers.find((x) => x.id === L.morphTo);
+      const ta = tl && getAsset(project, tl.assetId);
+      if (tl && ta) {
+        const ts = evalLayer(tl, t), tw = meshWarpOf(tl, t, ta);
+        const key = assetKey(asset, t) + '#' + assetKey(ta, t) + '#' + (warped ? warped.key : '') + '#' + (tw ? tw.key : '');
+        if (drawShapeMorph(c, { layer, w, h, p: Math.min(1, s.morph), m: mm, quality: opts.preview ? 1 : 2, key,
+          raster: (rc) => content(rc),
+          target: { w: ta.width || 100, h: ta.height || 100, raster: (rc) => content(rc, tl, ta, ts, tw) } })) return;
+      }
+    }
     if (!opts._raw && needsDeform(s, L)) {
-      const raster = (rc) => drawLayerContent(rc, project, layer, asset, s, t, opts);
+      const raster = (rc) => content(rc);
       let target = null;
       if (L.morphTo && (s.morph || 0) > 0.001) {
         const tl = project.layers.find((x) => x.id === L.morphTo);
@@ -124,6 +142,7 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
       }
       if (drawDeformed(c, { s, layer: L, w, h, t, m: mm, raster, target })) return;
     }
+    if (warped) { content(c); return; }
     let drawn = false;
     for (const dec of layerDecorators) {
       if (dec(c, { project, layer, asset, src, s, m: mm, t, opts, w, h })) { drawn = true; break; }
@@ -169,6 +188,39 @@ export function drawLayer(ctx, project, layer, asset, s, m, t, opts) {
     ctx.drawImage(off, 0, 0);
   }
   ctx.restore();
+}
+
+/** الشبكة الحرة للطبقة عند الزمن t إن كانت منثنية، وإلا null */
+function meshWarpOf(layer, t, a) {
+  const M = layer.mesh;
+  if (!M || M.on === false) return null;
+  const off = meshOffsets(layer, layerTime(layer, t));
+  if (!meshMoved(off)) return null;
+  return { M, off, w: a?.width || 100, h: a?.height || 100, key: off.map((o) => o[0].toFixed(1) + ',' + o[1].toFixed(1)).join(';') };
+}
+
+/** مفتاح محتوى العنصر (لإعادة حساب التحوّل حين يتغير النص أو اللون) */
+function assetKey(a, t) {
+  if (!a) return '';
+  return [a.id, a.type, a.text, a.font, a.size, a.color, a.weight, a.outline, a.outlineWidth, a.width, a.height, a.type === 'video' ? Math.floor(t * 12) : ''].join('|');
+}
+
+/** يرسم المحتوى منثنيًا بالشبكة: يُرسم أولًا في لوح جانبي بدقة الشاشة، ثم مثلثًا مثلثًا */
+const warpCanvases = new Map();
+function drawWarped(c, wp, id, mk) {
+  const raw = mk();
+  const T = c.getTransform();
+  const k = Math.min(Math.max(0.25, Math.hypot(T.a, T.b)), 2400 / Math.max(wp.w || 1, wp.h || 1));
+  const w = wp.w, h = wp.h;
+  let cv = warpCanvases.get(id);
+  if (!cv) { cv = document.createElement('canvas'); warpCanvases.set(id, cv); }
+  const W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  g.setTransform(k, 0, 0, k, 0, 0);
+  raw(g);
+  drawMesh(c, cv, buildWarp(w, h, wp.M, wp.off), w, h);
 }
 
 /** يرسم محتوى الطبقة وحده في إحداثياتها (0..w، 0..h) دون تحويل أو شفافية — يستعمله محرك 2.5D */

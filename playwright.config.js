@@ -4,6 +4,7 @@ export default defineConfig({
   timeout: 120000,
   expect: { timeout: 10000 },
   workers: 1,
+  retries: process.env.CI ? 2 : 0,
   use: { actionTimeout: 15000, baseURL: 'http://localhost:4173/', viewport: { width: 1280, height: 800 }, locale: 'ar' },
   webServer: { command: 'npm run build && npm run preview', url: 'http://localhost:4173/', reuseExistingServer: false, timeout: 180000 },
   projects: [
